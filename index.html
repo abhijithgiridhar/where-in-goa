@@ -41,6 +41,7 @@ input.name:focus{outline:3px solid #9fd0cc;border-color:var(--teal)}
 .case b{display:block;font-size:15px;color:var(--ink2);letter-spacing:1px}.case span{font-size:19px;line-height:1.25;display:block;margin-top:3px}
 .case.done{border-color:var(--ok);background:#eef3e6}.case.done:after{content:"\2713";position:absolute;right:10px;top:6px;color:var(--ok);font-size:24px;font-weight:700}
 .case.busy{opacity:.45;pointer-events:none;background:#e6dccb}.case.busy:after{content:"IN PLAY";position:absolute;right:10px;top:8px;font-size:12px;font-weight:700;color:var(--pink)}
+.tale{text-align:left;max-width:820px;margin:0 auto}.tale h3{font-size:clamp(20px,3.4vw,28px);margin:22px 0 6px;color:var(--teal2)}.tale h3:first-child{margin-top:4px}.tale p{font-size:clamp(21px,3vw,26px);line-height:1.6;margin:0}
 .title{font-size:30px;line-height:1.15;margin:0 0 12px}.story{font-size:20px;line-height:1.5}
 .act{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
 .ac{background:#fff;border:2px solid var(--line);border-radius:14px;padding:14px}
@@ -139,10 +140,123 @@ function whyText(d){
    default:return`BRAVE EXPLORER: you kept searching until the case was solved. That is what real detectives do!`;
   }
 }
-const FRAMES=[
- o=>`Case closed! ${o.name} took on "${o.title}" and walked out as a brand new detective. ${o.sol} The whole case took ${o.time}. Goa says thank you, little detective!`,
- o=>`Breaking news from Goa! ${o.name} cracked "${o.title}" in just ${o.time}. Here is what was found. ${o.sol} The town cheered, Kaju barked, and a brand new stamp went into the detective book.`,
- o=>`Detective's diary. Today ${o.name} took on "${o.title}". Every window was searched, every question was asked, and ${o.name} stayed calm. ${o.sol} Time on the clock: ${o.time}. Mystery solved!`];
+/* ---------- long personalised stories. Plain ASCII punctuation only (the PDF fonts need it). ---------- */
+const TALE=[
+/* 1 */{ask:"Avó Rosita's seven-layer bebinca vanished from the kitchen window while she took one tiny nap.",
+ clues:["Poder Anton had cycled past with a basket of warm bread and remembered a sweet smell drifting down the lane.","Tulsi was practising her steps nearby and noticed a few golden crumbs beside the window.","Rosa looked up from her washing and pointed the way towards the bakery."],
+ after:"Avó Rosita counted all seven layers, just to be sure, and every single one was there.",
+ fact:"Bebinca is a Goan pudding cake made with coconut milk. It is baked one thin layer at a time, so it takes hours to make."},
+/* 2 */{ask:"The fattest, juiciest cashew fruit went missing from Aunty Lourdes' crate after a bumpy ride to market.",
+ clues:["Shanti had been pushing the coconut cart behind the delivery and heard something go plop.","Poder Anton rang the bicycle bell and remembered a flash of orange rolling past the wheels.","Salim, out on the boat, spotted something bright near the edge of the water."],
+ after:"Aunty Lourdes was so pleased that the whole market got a taste of the cashew harvest.",
+ fact:"The cashew nut grows outside the fruit, hanging from the bottom of the juicy cashew apple."},
+/* 3 */{ask:"Tito found hoofprints in the mud so big that a whole foot fitted inside one.",
+ clues:["Masala the cat sniffed the first print, flicked a tail and set off down the forest path.","Tia sketched the shape of the hoof and saw that it was split in two.","Kaju barked at a rustle among the trees, where the leaves were being munched."],
+ after:"Everyone stayed very quiet and very still, so the gentle giant could finish its lunch.",
+ fact:"The gaur is the largest wild cattle in the world and it is the state animal of Goa. It eats only plants."},
+/* 4 */{ask:"Santan found a tiny zig-zag trail in the sand, made by someone very small in a very big hurry.",
+ clues:["Kabir knelt down and saw little flipper marks, one on each side of the trail.","Salim said the tide was coming in, so there was no time to lose.","Avó Filomena remembered that the little ones head for the brightest shine on the sea."],
+ after:"They all stood back and kept the beach clear until the little racer was safely swimming.",
+ fact:"Olive Ridley turtles nest on Goan beaches such as Morjim. The hatchlings crawl to the sea all by themselves."},
+/* 5 */{ask:"Captain Dias could hear a sweet song beside the old fort wall every morning, but had never once seen the singer.",
+ clues:["Uncle Prince said to stop talking and listen for where the song began.","Santan noticed something small and quick flitting along the stones.","Tia saw a flash of bright colour and quickly reached for a paintbrush."],
+ after:"Captain Dias put the telescope down and poured one more cup of tea to enjoy the concert.",
+ fact:"The flame-throated bulbul is the state bird of Goa. It has a bright orange-red throat."},
+/* 6 */{ask:"Shanti saved the first golden mango of the season for the festival, and then it was gone from its basket.",
+ clues:["Tulsi had danced past when the music started and saw the basket get a bump.","Santan noticed something yellow tumbling between the hurrying feet.","Poder Anton followed the sweet summer smell all the way down the lane."],
+ after:"The mango had the place of honour at the festival, and it smelled just like summer.",
+ fact:"The mancurad is one of the best loved mangoes in Goa, and people wait all year for its season."},
+/* 7 */{ask:"Tulsi's sherbet jug was dry and the basket of little round fruits was empty right down to the bottom.",
+ clues:["Aunty Lourdes remembered that the little fruits are dark pink and very sour.","Shanti said that the best ones come from trees in the forest.","Masala the cat led the way, tail held high, to the shade where they grow."],
+ after:"That cool pink sherbet tasted even better because everyone had helped to find the fruit.",
+ fact:"Kokum is a sour, deep red fruit. In Goa it is used to make sherbet and the pink drink called solkadhi."},
+/* 8 */{ask:"Clink! One pretty painted tile fell out of a wall in Avó Filomena's lane during the night.",
+ clues:["Masala the cat had been out all night and knew exactly where the clink came from.","Aunty Lourdes found the square gap and matched its colours to the tiles around it.","Tulsi searched carefully along the bottom of the wall, one dancing step at a time."],
+ after:"Once it was back in its square, Avó Filomena said the old house was smiling again.",
+ fact:"Painted tiles called azulejos came to Goa with the Portuguese. You can still spot them on old houses."},
+/* 9 */{ask:"Aunty Lourdes' tin of coconut bolinhas felt very light, and a trail of crumbs led out of the door.",
+ clues:["Santan found the first crumbs on the road and said they were fresh.","Shanti recognised the smell of coconut beside the cart.","Kabir followed the last few crumbs round the corner."],
+ after:"Nobody was cross for long, because bolinhas taste best when they are shared.",
+ fact:"Bolinhas are little coconut biscuits that many Goan families bake at Christmas."},
+/* 10 */{ask:"Tito saw a bird with a giant beak and a bump on top, and hardly anybody believed it.",
+ clues:["Uncle Prince said a bird that big would surely choose a tall, old tree.","Rosa noticed half-eaten fruit scattered on the ground.","Tito pointed up and said, very firmly, that the bird was real."],
+ after:"Tia's painting came out so well that it was hung up for everyone to admire.",
+ fact:"The Malabar pied hornbill has a big hollow bump, called a casque, on top of its beak."},
+/* 11 */{ask:"Bump, bump, roll! Avó Filomena's round clay curry pot disappeared just before Sunday lunch.",
+ clues:["Uncle Prince heard the bumping noise heading towards the beach.","Rosa spotted a round dent in the sand, and then another one.","Captain Dias looked through the telescope and saw something round and brown."],
+ after:"Lunch was saved, the rice was still warm and every plate was filled.",
+ fact:"Goan fish curry is often cooked in a clay pot, which holds the heat and adds to the flavour."},
+/* 12 */{ask:"A big white shape was circling round and round high above the water, and everyone stopped to stare.",
+ clues:["Captain Dias raised the telescope and counted two very wide wings.","Uncle Prince noticed that it kept looking down, as if it was hunting.","Tito saw it swoop low and come up again with a fish."],
+ after:"Once everyone knew it was only a clever fisher, they waved to it and went back to work.",
+ fact:"The white-bellied sea eagle is a large bird that lives near the coast and catches fish with its strong claws."},
+/* 13 */{ask:"The lamps were lit for the big dance, but Tulsi's ghumot drum was not in its place.",
+ clues:["Captain Dias remembered hearing a soft dhum from somewhere unexpected.","Avó Filomena said to look wherever the other clay pots are kept.","Tito peeped behind everything until a round shape appeared."],
+ after:"The dance started right on time, and the whole crowd clapped along to the beat.",
+ fact:"The ghumot is a drum made from a clay pot. It is the heritage musical instrument of Goa."},
+/* 14 */{ask:"The wind blew, the line swung, and Rosa's red checked cloth was gone, leaving only two pegs.",
+ clues:["Kaju the dog picked up a scent right under the washing line.","Tia noticed which way the wind was blowing the leaves.","Masala the cat was strangely nowhere to be seen, and that was a very good clue."],
+ after:"Masala yawned, stretched and looked for another soft place to sleep.",
+ fact:"Red checks are famous in Goa because of the Kunbi sari, a traditional handwoven cloth."},
+/* 15 */{ask:"Scritch, scratch! Tito looked away for one moment and Pinchy the crab was gone from the bucket.",
+ clues:["Tulsi found a line of tiny sideways footprints.","Avó Filomena said crabs love soft, wet mud where they can hide.","Salim rowed past the mangroves and saw something wave a claw."],
+ after:"Tito was a little sad to say goodbye, but very glad that Pinchy was home.",
+ fact:"Mangroves are trees that grow in salty water. Their roots make safe homes for crabs and baby fish."},
+/* 16 */{ask:"Santan's little wooden canoe, carved by Santan's grandfather, slipped away from the shore.",
+ clues:["Aunty Lourdes said the rope had not broken, so the knot must have come loose.","Avó Filomena watched the water and said which way the tide was pulling.","Rosa climbed up where the view was good and pointed below the fort."],
+ after:"Santan promised to check every knot twice from that day on.",
+ fact:"Fishers in Goa have used wooden canoes for many generations, and many are made with great care by hand."},
+/* 17 */{ask:"SPLASH! Something big and grey leapt out behind the boats, and Captain Dias missed it.",
+ clues:["Kaju the dog barked at the water before anyone else had noticed a thing.","Kabir said to watch for a fin, because animals like that come up to breathe.","Tia got the paints ready, hoping it would jump just once more."],
+ after:"It jumped three more times, as if it wanted Captain Dias to have a very good look.",
+ fact:"Dolphins can often be seen off the coast of Goa. They breathe air, just like you."},
+/* 18 */{ask:"Avó Filomena dusted the shelf and found a hole where the tiny shell window should be.",
+ clues:["Captain Dias remembered old houses where light came through shells, soft and white.","Shanti had seen something shiny catch the sun.","Santan searched gently, because shell windows are very thin."],
+ after:"Avó Filomena held the little house up to the light and it glowed all over again.",
+ fact:"Many old Goan windows were made with thin, flat oyster shells that let in a soft light."},
+/* 19 */{ask:"THUD! A huge spiky fruit landed beside Shanti's cart and rolled away before anyone could catch it.",
+ clues:["Poder Anton swerved the bicycle as something large and green went by.","Kaju the dog chased it, then stopped to sniff its very strong, sweet smell.","Tito said it must have come from a tree trunk, not a thin branch."],
+ after:"There was so much fruit inside that everyone on the road got some.",
+ fact:"The jackfruit is the largest fruit in the world that grows on a tree."},
+/* 20 */{ask:"The Carnival parade was about to start in Panjim, and the King's very silly crown had gone.",
+ clues:["Kabir retraced the path of the parade, looking under every chair.","Salim asked all the boats whether they had seen anything glittering.","Aunty Lourdes remembered where the King had stopped to have a snack."],
+ after:"The King put the crown on, slightly crooked, and nobody minded one bit.",
+ fact:"Goa's Carnival is led through the streets by a cheerful king called King Momo."}];
+function makeStory(d){
+  const k=d.c-1,c=CASES[k],T=TALE[k],n=d.n,v=d.v%3,no=fmtNo(d.p),time=longTime(d.t),stamp=STAMPS[d.k].name,known=typeof d.f==="number";
+  const clue=(i,found,missed,plain)=>(!known?plain[i]:(d.f>>i&1)?found[i]:missed[i])+" "+T.clues[i];
+  const list=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a[a.length-1];
+  const got=known?c.chars.filter((x,i)=>d.f>>i&1):c.chars;
+  const pace=d.t<120?["lightning quick","like a kingfisher diving"]:d.t<240?["quick and sharp","like a fishing boat in a good wind"]:d.t<420?["steady and careful","one clue at a time, the way the best detectives do"]:["wonderfully patient","without ever giving up"];
+  const place=d.q?"That puts "+n+" at number "+d.q+" of "+d.o+" on the leaderboard for this case.":"";
+  const career=d.m>1?"This is case number "+d.m+" in the detective book of "+n+".":"This is the very first case in the detective book of "+n+".";
+  if(v===0){
+    const P=[0,1,2].map(i=>clue(i,["First, "+n+" tracked down "+c.chars[0]+".","Next, "+n+" found "+c.chars[1]+".","Last of all, "+n+" discovered "+c.chars[2]+"."],c.chars.map(x=>x+" was harder to spot, but came along to help."),["First came a clue.","Then another.","And one more."]));
+    return[{h:"Chapter 1: A call for help",t:"It was an ordinary day in Goa until trouble arrived. "+T.ask+" Only one detective would do for a job like this: "+n+", player number "+no+". "+n+" picked up the case card, took a deep breath and said, \"Leave it to me.\""},
+      {h:"Chapter 2: The search",t:"The clock began to tick and "+n+" set off, looking into every window and round every corner. "+P[0]},
+      {h:"Chapter 3: The clues add up",t:P[1]+" "+P[2]+" Detective "+n+" put the three clues side by side and suddenly it all made sense."},
+      {h:"Chapter 4: Case closed",t:c.sol+" "+T.after},
+      {h:"A hero's welcome",t:"The whole case took "+time+". "+n+" was "+pace[0]+", solving it "+pace[1]+". For that, Goa awards "+n+" the "+stamp+" stamp. "+place+" "+career+" Well done, detective!"},
+      {h:"Did you know?",t:T.fact}];}
+  if(v===1){
+    const P=[0,1,2].map(i=>clue(i,c.chars.map(x=>"Our reporter has learned that "+n+" found "+x+"."),c.chars.map(x=>x+" later came forward as a witness."),["One witness spoke up.","A second witness agreed.","A third had more to add."]));
+    return[{h:"THE GOA DETECTIVE TIMES",t:"EXTRA! EXTRA! "+n.toUpperCase()+" CRACKS THE CASE OF \""+c.title.toUpperCase()+"\" IN "+time.toUpperCase()+"!"},
+      {h:"The mystery",t:"Readers will remember the worry this morning. "+T.ask+" The town did not know what to do. Then somebody said the magic words: \"Call "+n+"!\""},
+      {h:"The investigation",t:"Detective "+n+" ("+no+") arrived at once and started asking questions. "+P.join(" ")},
+      {h:"The big discovery",t:c.sol+" "+T.after},
+      {h:"Town celebrates",t:(got.length?"\"I could not have done it without "+list(got)+",\" said "+n+". ":"\"I just kept on looking,\" said "+n+". ")+"People say the detective was "+pace[0]+" and worked "+pace[1]+". The "+stamp+" stamp has been awarded. "+place+" "+career},
+      {h:"Did you know?",t:T.fact}];}
+  const P=[0,1,2].map(i=>clue(i,c.chars.map(x=>"I found "+x+"!"),c.chars.map(x=>x+" joined me a little later."),["I spotted my first clue.","Then came my second.","Then my third."]));
+  return[{h:"The detective diary of "+n,t:"Player number "+no+". Case: "+c.title+". Time taken: "+time+". Stamp earned: "+stamp+"."},
+    {h:"How it began",t:"Dear diary, you will not believe my day. "+T.ask+" Everyone looked at me, so I stood up tall and said that I, "+n+", would solve it."},
+    {h:"Following the trail",t:"My heart was going thump, thump as the clock started. "+P[0]+" I wrote it down and kept going."},
+    {h:"Getting closer",t:P[1]+" "+P[2]+" Now I knew I was very close."},
+    {h:"I did it!",t:c.sol+" "+T.after},
+    {h:"Before I sleep",t:"I was "+pace[0]+" today and did it "+pace[1]+". "+(d.q?"I am number "+d.q+" of "+d.o+" on the leaderboard. ":"")+(d.m>1?"That makes "+d.m+" cases I have solved. ":"That was my very first case. ")+"I wonder what mystery is waiting tomorrow."},
+    {h:"Did you know?",t:T.fact}];
+}
+const storyHTML=d=>`<div class="tale">${makeStory(d).map(p=>`<h3>${esc(p.h)}</h3><p>${esc(p.t)}</p>`).join("")}</div>`;
+
 /* ---------- helpers ---------- */
 const $=s=>document.querySelector(s),app=$("#app");
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -185,7 +299,18 @@ function statsData(db){
   return{totals:{plays:n,players,totalSecs:secs,avgSecs:n?Math.round(secs/n):0,medianSecs:n?times[Math.floor(n/2)]:0,fastest:n?times[0]:0,slowest:n?times[n-1]:0,perfectPct:n?Math.round(100*dist[3]/n):0,avgCorrect:n?+(sum(R,r=>r.correct)/n).toFixed(2):0,playsPerPlayer:players?+(n/players).toFixed(2):0,activeNow:db.active.length,days:daily.length},
     perCase,hours,daily,stamps,dist,topPlayers:byPlayer(R).slice(0,15),recent:R.slice(-30).reverse()}
 }
-function csvText(){const db=load();return["id,player_no,name,case,seconds,correct,stamp,day,played_at"].concat(db.records.map(r=>[r.id,r.playerNo,'"'+r.name.replace(/"/g,'""').replace(/^([=+\-@])/,"'$1")+'"',r.case,r.secs,r.correct,r.stamp,dayOf(r.ts),new Date(r.ts).toISOString()].join(","))).join("\n")}
+const cell=v=>{v=String(v==null?"":v).replace(/^([=+\-@])/,"'$1");return/[",\t\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+function dataRows(){const db=load(),hm=ts=>ts?new Date(ts).toLocaleTimeString("en-GB"):"";
+  return[["Player number","Name","Date","Started","Finished","Case no","Case","Seconds","Time","Characters found (of 3)","Characters found","Characters picked","Characters on the case","Stamp","Play id"]].concat(db.records.map(r=>{const c=CASES[r.case-1],p=r.picked||[];
+    return[fmtNo(r.playerNo),r.name,dayOf(r.ts),hm(r.startedAt),hm(r.ts),r.case,c.title,r.secs,clock(r.secs),r.correct,p.filter(x=>c.chars.includes(x)).join("; "),p.join("; "),c.chars.join("; "),STAMPS[r.stamp].name,r.id]}))}
+const csvText=()=>"﻿"+dataRows().map(r=>r.map(cell).join(",")).join("\r\n");
+const tsvText=()=>dataRows().map(r=>r.map(v=>cell(String(v).replace(/[\t\n]/g," "))).join("\t")).join("\n");
+/* tablets get the share sheet (Files, Mail, AirDrop); computers get a normal download */
+async function giveFile(name,text,type){
+  const f=new File([text],name,{type});
+  if(matchMedia("(pointer:coarse)").matches&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==="AbortError")return}}
+  const url=URL.createObjectURL(f),a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(url)},4000);
+}
 async function isStaff(pw){const h=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(pw||""));return[...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,"0")).join("")===PWHASH}
 async function api(path,o){
   const u=new URL(path,"http://local"),p=u.pathname,b=o&&o.body?JSON.parse(o.body):{},staff=()=>isStaff(o&&o.headers&&o.headers["x-staff"]);
@@ -206,7 +331,7 @@ async function api(path,o){
   if(p==="/api/stop"){const s=db.active.find(a=>a.id===+b.id);if(!s)fail("That game was not found.",404);if(!s.stoppedAt){s.stoppedAt=Date.now();save(db)}return s}
   if(p==="/api/cancel"){db.active=db.active.filter(a=>a.id!==+b.id);save(db);return{ok:true}}
   if(p==="/api/finish"){const s=db.active.find(a=>a.id===+b.id);if(!s)fail("That game was not found.",404);
-    const rec={id:s.id,playerNo:s.playerNo,name:s.name,case:s.case,secs:Math.max(1,Math.round(((s.stoppedAt||Date.now())-s.startedAt)/1000)),correct:Math.min(3,Math.max(0,b.correct|0)),stamp:Math.min(6,Math.max(0,b.stamp|0)),ts:Date.now()};
+    const rec={id:s.id,playerNo:s.playerNo,name:s.name,case:s.case,secs:Math.max(1,Math.round(((s.stoppedAt||Date.now())-s.startedAt)/1000)),correct:Math.min(3,Math.max(0,b.correct|0)),picked:(b.picked||[]).filter(x=>ALL.includes(x)).slice(0,3),startedAt:s.startedAt,stamp:Math.min(6,Math.max(0,b.stamp|0)),ts:Date.now()};
     rec.variant=db.records.filter(r=>r.case===s.case).length%3;db.records.push(rec);db.active=db.active.filter(a=>a.id!==s.id);save(db);
     const same=db.records.filter(r=>r.case===s.case).sort(rank);return{record:rec,place:same.findIndex(r=>r.id===rec.id)+1,of:same.length}}
   if(p==="/api/stats")return Object.assign(statsData(db),{hasBackup:!!localStorage.getItem(KEY+"-backup")});
@@ -245,7 +370,6 @@ function stampSVG(i){
   return`<svg viewBox="-2 -2 104 104" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${STAMPS[i].name} stamp">${out}</svg>`;
 }
 /* ---------- story ---------- */
-function makeStory(d){const c=CASES[d.c-1];return FRAMES[d.v%FRAMES.length]({name:d.n,title:c.title,sol:c.sol,time:longTime(d.t)})}
 /* ---------- QR ---------- */
 function qrSVG(text){let q=null;for(const ec of["M","L"]){try{const x=qrcode(0,ec);x.addData(text);x.make();q=x;break}catch(e){}}
   if(!q)return"";const n=q.getModuleCount(),m=2;let d="";for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+=`M${c+m} ${r+m}h1v1h-1z`;
@@ -267,7 +391,7 @@ function pdfStamp(i,x0,ytop,s){let o="1 J 1 j\n";for(const p of stampPrims(i)){c
   if(p.t=="c")path=pdfCircle(x0+p.x*s,ytop-p.y*s,p.r*s);else path=p.pts.map((q,k)=>X(q[0])+" "+Y(q[1])+(k?" l":" m")).join(" ")+(p.t=="p"?" h":"");
   const fill=p.f&&p.t!="l",strk=p.s&&p.w>0;o+=(fill?hex(p.f)+" rg ":"")+(strk?hex(p.s)+" RG "+(p.w*s).toFixed(2)+" w ":"")+path+(fill&&strk?" B":fill?" f":" S")+"\n"}return o}
 function buildPDF(d){
-  const W=595,H=842,c=CASES[d.c-1],story=makeStory(d),S_=STAMPS[d.k];let o="";
+  const W=595,H=842,c=CASES[d.c-1],S_=STAMPS[d.k];let o="";
   const text=(s,x,y,size,font,col)=>`BT /${font} ${size} Tf ${hex(col)} rg ${x.toFixed(2)} ${y.toFixed(2)} Td ${pstr(s)} Tj ET\n`;
   const ctext=(s,y,size,font,col)=>text(s,(W-tw(s,size,font=="F2"))/2,y,size,font,col);
   const img=(nm,key,w,x,ytop)=>{const h=w*DIM[key][1]/DIM[key][0];return{h,op:`q ${w} 0 0 ${h.toFixed(2)} ${x} ${(ytop-h).toFixed(2)} cm /${nm} Do Q\n`}};
@@ -283,19 +407,29 @@ function buildPDF(d){
   const ss=1.7;o+=pdfStamp(d.k,(W-100*ss)/2,y-4,ss);y-=100*ss+18;
   o+=ctext(S_.name+" stamp earned!",y,15,"F2",S_.ink);y-=18;
   for(const l of wrap(whyText(d),11.5,430,false)){o+=ctext(l,y,11.5,"F3","#6b5444");y-=15}
-  y-=14;
-  for(const l of wrap(story,13,455,false)){o+=text(l,70,y,13,"F1","#4b3b30");y-=19}
+  y-=22;o+=ctext("Your detective story is on the next page",y,13,"F2","#3f8d88");
   const wave=(base,amp,col)=>{let p=`${hex(col)} rg 0 0 m `;for(let x=0;x<=W;x+=5)p+=`${x} ${(base+amp*Math.sin(x/38)).toFixed(2)} l `;return p+`${W} 0 l h f\n`};
   o+=wave(44,6,"#8cc9c4")+wave(26,5,"#5fa8a3")+ctext("Serendipity Arts Festival 2026  -  Where in Goa  -  Made by Games For Ed",54,9.5,"F3","#6b5444");
-  const bin=k=>{const s=atob(JPG[k]);return s};
-  const objs=[];objs[1]="<< /Type /Catalog /Pages 2 0 R >>";objs[2]="<< /Type /Pages /Kids [3 0 R] /Count 1 >>";
-  objs[3]=`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R /F3 7 0 R >> /XObject << /Im1 8 0 R /Im2 9 0 R /Im3 10 0 R >> >> >>`;
-  objs[4]=`<< /Length ${o.length} >>\nstream\n${o}endstream`;
-  objs[5]="<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>";objs[6]="<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>";objs[7]="<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>";
-  [["wig",8],["saf",9],["gfe",10]].forEach(([k,n])=>{const im=bin(k);objs[n]=`<< /Type /XObject /Subtype /Image /Width ${DIM[k][0]} /Height ${DIM[k][1]} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.length} >>\nstream\n${im}\nendstream`});
-  let out="%PDF-1.4\n",off=[];for(let i=1;i<=10;i++){off[i]=out.length;out+=i+" 0 obj\n"+objs[i]+"\nendobj\n"}
-  const xr=out.length;out+="xref\n0 11\n0000000000 65535 f \n";for(let i=1;i<=10;i++)out+=String(off[i]).padStart(10,"0")+" 00000 n \n";
-  out+=`trailer\n<< /Size 11 /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`;
+  /* story page(s): biggest type that fits on one page */
+  const paras=makeStory(d),layout=fs=>{const L=[];for(const p of paras){L.push({h:p.h});for(const l of wrap(p.t,fs,483,false))L.push({l});L.push({gap:1})}return L},
+    height=(L,fs)=>L.reduce((s,x)=>s+(x.h?fs*1.7:x.l!=null?fs*1.38:fs*.6),0);
+  let fs=17;while(fs>12&&height(layout(fs),fs)>640)fs-=.5;
+  const pages=[o],frame=()=>"0.957 0.925 0.871 rg 0 0 595 842 re f\n0.404 0.329 0.267 RG 2 w [6 4] 0 d 22 22 551 798 re S [] 0 d\n";
+  let s2=frame()+ctext(d.n+"'s detective story",778,24,"F2","#6b5444")+ctext(c.title+"  -  "+fmtNo(d.p),756,12,"F3","#9a8470"),yy=722;
+  for(const x of layout(fs)){if(yy<80){pages.push(s2);s2=frame();yy=778}
+    if(x.h){yy-=fs*.35;s2+=text(x.h,56,yy,fs+1,"F2","#3f8d88");yy-=fs*1.35}else if(x.l!=null){s2+=text(x.l,56,yy,fs,"F1","#3d2f25");yy-=fs*1.38}else yy-=fs*.6}
+  s2+=wave(30,5,"#8cc9c4")+wave(16,4,"#5fa8a3");pages.push(s2);
+  const bin=k=>atob(JPG[k]);
+  const objs=[];objs[1]="<< /Type /Catalog /Pages 2 0 R >>";
+  objs[3]="<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>";objs[4]="<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>";objs[5]="<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>";
+  [["wig",6],["saf",7],["gfe",8]].forEach(([k,n])=>{const im=bin(k);objs[n]=`<< /Type /XObject /Subtype /Image /Width ${DIM[k][0]} /Height ${DIM[k][1]} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.length} >>\nstream\n${im}\nendstream`});
+  const kids=[];pages.forEach((body,i)=>{const n=9+i*2;kids.push(n+" 0 R");
+    objs[n]=`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Contents ${n+1} 0 R /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> /XObject << /Im1 6 0 R /Im2 7 0 R /Im3 8 0 R >> >> >>`;
+    objs[n+1]=`<< /Length ${body.length} >>\nstream\n${body}endstream`});
+  objs[2]=`<< /Type /Pages /Kids [${kids.join(" ")}] /Count ${kids.length} >>`;
+  const N=objs.length-1;let out="%PDF-1.4\n",off=[];for(let i=1;i<=N;i++){off[i]=out.length;out+=i+" 0 obj\n"+objs[i]+"\nendobj\n"}
+  const xr=out.length;out+="xref\n0 "+(N+1)+"\n0000000000 65535 f \n";for(let i=1;i<=N;i++)out+=String(off[i]).padStart(10,"0")+" 00000 n \n";
+  out+=`trailer\n<< /Size ${N+1} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`;
   const u=new Uint8Array(out.length);for(let i=0;i<out.length;i++)u[i]=out.charCodeAt(i)&255;return new Blob([u],{type:"application/pdf"});
 }
 function downloadPDF(d){const url=URL.createObjectURL(buildPDF(d)),a=document.createElement("a");a.href=url;a.download="Where in Goa - "+d.n.replace(/[^\w ]/g,"")+" - detective story.pdf";document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(url)},4000)}
@@ -378,20 +512,21 @@ function pick(s){
     if(!pass){$("#chk").outerHTML='<button class="btn" id="again">Try again</button>';$("#again").onclick=()=>pick(s);return}
     try{
       const hist=(await api("/api/player/"+s.playerNo)).map(r=>r.case),st=chooseStamp(s.case,correct,secs,hist);
-      const r=await post("/api/finish",{id:s.id,correct,stamp:st.k});
+      const r=await post("/api/finish",{id:s.id,correct,stamp:st.k,picked:sel.map(i=>tiles[i])});
       $("#chk").outerHTML='<button class="btn go" id="end" style="font-size:26px">See the ending!</button>';
       $("#end").onclick=()=>ending(r,st,hist);
     }catch(e){$("#mid").innerHTML=`<div class="err">${esc(e.message)}</div>`;$("#chk").outerHTML='<button class="btn" id="bk2">Back to the desk</button>';$("#bk2").onclick=home}
   };
 }
 async function ending(r,st,hist){
-  view="end";const rec=r.record,d={n:rec.name,p:rec.playerNo,c:rec.case,v:rec.variant,t:rec.secs,x:rec.correct,k:st.k,r:st.r,m:st.m,q:r.place,o:r.of};
+  view="end";const rec=r.record,d={n:rec.name,p:rec.playerNo,c:rec.case,v:rec.variant,t:rec.secs,x:rec.correct,k:st.k,r:st.r,m:st.m,q:r.place,o:r.of,f:CASES[rec.case-1].chars.reduce((m,n,i)=>m|((rec.picked||[]).includes(n)?1<<i:0),0)};
   let earned=new Set([st.k]);
   try{const h=await api("/api/player/"+rec.playerNo);h.forEach(x=>earned.add(x.stamp))}catch(e){}
   const q=qrFor(d);
-  show(`${hdr()}<div class="card"><div class="endgrid"><div><p class="small">CASE ${roman(d.c)} - SOLVED in ${esc(longTime(d.t))} - PLAYER ${esc(fmtNo(d.p))}</p><h2 class="title">${esc(CASES[d.c-1].title)}</h2><p class="story">${esc(makeStory(d))}</p>
+  show(`${hdr()}<div class="card"><div class="endgrid"><div><p class="small">CASE ${roman(d.c)} - SOLVED in ${esc(longTime(d.t))} - PLAYER ${esc(fmtNo(d.p))}</p><h2 class="title">${esc(CASES[d.c-1].title)}</h2>
   <p class="msg" style="text-align:left">${r.of>1?`You are #${r.place} of ${r.of} on this case's leaderboard!`:"You are the first on this case's leaderboard!"}</p></div>
-  <div class="stampbox">${stampSVG(d.k)}<p><b>${esc(STAMPS[d.k].name)} stamp!</b></p><div class="why">${esc(whyText(d))}</div></div></div>
+  <div class="stampbox">${stampSVG(d.k)}<p><b>${esc(STAMPS[d.k].name)} stamp!</b></p><div class="why">${esc(whyText(d))}</div></div></div></div>
+  <div class="card">${storyHTML(d)}</div><div class="card">
   <div class="row" style="justify-content:space-between;align-items:center;margin-top:10px"><div><div class="small">Stamp book: ${earned.size} of ${STAMPS.length}</div><div class="book">${STAMPS.map((s,i)=>`<span class="${earned.has(i)?"":"no"}">${stampSVG(i)}</span>`).join("")}</div></div>
   <div class="center"><div class="qr">${q.svg}</div><p class="small" style="max-width:240px">${q.mode=="link"?"Have a phone? Scan to take the detective story home as a PDF!":"Scan with a phone to read the story. (Set the QR link to get the PDF.)"}</p></div></div></div>
   <p class="center"><button class="btn" id="nx">Next detective</button> <button class="btn alt" id="lb">Leaderboard</button> <button class="btn alt" id="pdf">Save PDF here</button></p>`);
@@ -436,8 +571,8 @@ async function stats(){
   const hh=T.plays?j.hours.slice(firstH,lastH+1):[],hl=T.plays?hrsLab.slice(firstH,lastH+1):[];
   const sy=window.scrollY;
   const none='<p class="small">Charts will appear as soon as the first detective finishes a case.</p>';
-  show(`${hdr()}<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Event stats</h2><div class="row"><button class="btn sm" id="rf">Refresh</button><button class="btn alt sm" id="csv">Download CSV</button><button class="btn alt sm" id="bk">Back</button></div></div>
-  <p class="small">Updates by itself every few seconds while this page is open.</p>
+  show(`${hdr()}<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Event stats</h2><div class="row"><button class="btn sm" id="rf">Refresh</button><button class="btn sm" id="csv">Download all data</button><button class="btn alt sm" id="cpy">Copy for Sheets</button><button class="btn alt sm" id="bk">Back</button></div></div>
+  <p class="small">Updates by itself every few seconds. <b>Download all data</b> gives one row per play, ready for Excel or Google Sheets.</p>
   <div class="stat" style="margin-top:12px"><div><b>${T.plays}</b><span>TIMES PLAYED</span></div><div><b>${T.players}</b><span>DIFFERENT PLAYERS</span></div><div><b>${hrs(T.totalSecs)}</b><span>TOTAL TIME PLAYED</span></div><div><b>${clock(T.avgSecs)}</b><span>AVERAGE TIME</span></div><div><b>${clock(T.medianSecs)}</b><span>MEDIAN TIME</span></div><div><b>${T.plays?clock(T.fastest):"-"}</b><span>FASTEST SOLVE</span></div><div><b>${T.plays?clock(T.slowest):"-"}</b><span>SLOWEST SOLVE</span></div><div><b>${T.perfectPct}%</b><span>FOUND ALL 3</span></div><div><b>${T.avgCorrect}</b><span>AVG CHARACTERS FOUND (OF 3)</span></div><div><b>${T.playsPerPlayer}</b><span>PLAYS PER PLAYER</span></div><div><b>${T.days}</b><span>DAYS WITH PLAYS</span></div><div><b>${T.activeNow}</b><span>OUT EXPLORING NOW</span></div></div></div>
   <div class="card"><h2>Day by day</h2>${D.length?`<div class="cgrid">
    <div><h3>Plays and players per day</h3>${chart(dl,[{name:"Plays",color:"#3f8d88",vals:D.map(d=>d.plays)},{name:"Different players",color:"#e0a93b",vals:D.map(d=>d.players)}])}</div>
@@ -456,7 +591,8 @@ async function stats(){
   $("#bk").onclick=()=>{clearInterval(STIM);home()};$("#rf").onclick=()=>stats();
   clearInterval(STIM);STIM=setInterval(()=>{if(view==="staff"&&!document.activeElement.closest("#rst"))stats().catch(()=>{});else if(view!=="staff")clearInterval(STIM)},8000);
   window.scrollTo(0,sy);
-  $("#csv").onclick=async()=>{const b=new Blob([csvText()],{type:"text/csv"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="where-in-goa-results.csv";a.click()};
+  $("#csv").onclick=()=>giveFile("where-in-goa-data-"+dayOf(Date.now())+".csv",csvText(),"text/csv");
+  $("#cpy").onclick=async()=>{try{await navigator.clipboard.writeText(tsvText());$("#cpy").textContent="Copied "+(dataRows().length-1)+" plays"}catch(e){alert("Could not copy. Use Download all data instead.")}};
   document.querySelectorAll("[data-d]").forEach(b=>b.onclick=async()=>{if(confirm("Remove this play from all leaderboards and stats?")){await post("/api/delete",{id:+b.dataset.d},{"x-staff":STAFFPW});stats()}});
   if($("#rsb"))$("#rsb").onclick=async()=>{try{await post("/api/restore",{},{"x-staff":STAFFPW});stats()}catch(e){alert(e.message)}};
   $("#rst").onclick=async()=>{clearInterval(STIM);const a=prompt("This deletes ALL plays, players and leaderboards (a backup is kept).\\n\\nType RESET to confirm:");
@@ -491,7 +627,7 @@ function phone(raw){
   if(!d||!d.n||!CASES[d.c-1]||!STAMPS[d.k])return badLink();
   show(`${hdr()}<div class="card center"><p class="small">DETECTIVE CASE FILE - CLOSED</p><h2 class="title">${esc(d.n)}</h2><p class="small">Detective number ${esc(fmtNo(d.p))}</p>
   <div class="stampbox">${stampSVG(d.k)}<p><b>${esc(STAMPS[d.k].name)} stamp!</b></p><div class="why">${esc(whyText(d))}</div></div>
-  <h2 class="title" style="font-size:24px;margin-top:14px">${esc(CASES[d.c-1].title)}</h2><p class="small">Solved in ${esc(longTime(d.t))}${d.q?" - #"+d.q+" of "+d.o+" on the leaderboard":""}</p><p class="story" style="text-align:left">${esc(makeStory(d))}</p>
+  <h2 class="title" style="font-size:24px;margin-top:14px">${esc(CASES[d.c-1].title)}</h2><p class="small">Solved in ${esc(longTime(d.t))}${d.q?" - #"+d.q+" of "+d.o+" on the leaderboard":""}</p>${storyHTML(d)}
   <p><button class="btn go" id="dl" style="font-size:24px;padding:18px 30px">Download my PDF</button></p></div>`);
   $("#dl").onclick=()=>downloadPDF(d);
 }
