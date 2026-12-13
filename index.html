@@ -73,8 +73,6 @@ tr.me td{background:#e6f4f2;font-weight:700}td.r{text-align:right}.medal{font-we
 .err{background:#fde8e6;border:2px solid #e5a29c;border-radius:10px;padding:10px 14px;font-size:17px;margin:8px 0}
 .foot{margin-top:6px;text-align:center}.foot a{color:var(--ink2);font-size:12px;cursor:pointer;text-decoration:underline}
 /* ----- big screen ----- */
-body.disp{padding-bottom:0;overflow:hidden;height:100vh}body.disp #app{max-width:none;padding:1.4vw 2vw;height:100vh;display:flex;flex-direction:column}
-body.disp .waves{height:6vh}
 .dtop{display:flex;align-items:center;justify-content:space-between;gap:2vw;margin-bottom:1vw}.dtop img.s{height:8vh}.dtop img.l{height:15vh}.dtop img.g{height:6vh}
 .dtop h1{font-size:3.4vw;margin:0}.dmain{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1.15fr;gap:1.6vw;padding-bottom:6vh}
 .dcard{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:1.4vw 1.6vw;overflow:hidden;box-shadow:0 .3vh 0 #d6c6ac}
@@ -82,19 +80,22 @@ body.disp .waves{height:6vh}
 .dact .ac{padding:.9vw;border-radius:1vw}.dact .ac .t{font-size:3.2vw}.dact .ac .n{font-size:1.6vw}.dact .ac .c{font-size:1.1vw}
 .dlb table{font-size:1.65vw}.dlb th{font-size:1vw}.dlb td{padding:.7vh .6vw}.dtick{font-size:1.4vw;margin-top:.8vw;color:var(--ink2)}
 .dempty{font-size:1.8vw;color:var(--ink2);padding:2vh 0}
-.idle{position:relative;flex:1;min-height:0}
-.idle .mid{position:absolute;left:50%;top:47%;transform:translate(-50%,-50%);height:46vh;animation:breathe 6s ease-in-out infinite}
-.idle .mid img{height:100%;display:block}
-.idle .ch{position:absolute;transform:translate(-50%,-50%);height:15vh;animation:enter .9s cubic-bezier(.2,1.4,.4,1) both,bob 3.4s ease-in-out infinite;animation-delay:var(--d1),var(--d2)}
+#attract{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;padding:2vh 2.4vw;background:radial-gradient(circle at 20% 10%,#f1e8d8,#e4d8c2);cursor:pointer;overflow:hidden;-webkit-user-select:none;user-select:none}
+#attract .waves{position:absolute;height:6vh}
+.idle{position:relative;flex:1;min-height:0;z-index:1}
+.idle .mid{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);width:min(56vw,78vh);animation:breathe 6s ease-in-out infinite}
+.idle .mid img{width:100%;display:block}
+.idle .ch{position:absolute;transform:translate(-50%,-50%);height:min(15vh,14vw);animation:enter .9s cubic-bezier(.2,1.4,.4,1) both,bob 3.4s ease-in-out infinite;animation-delay:var(--d1),var(--d2)}
 .idle .ch img{height:100%;display:block;filter:drop-shadow(0 .5vh .6vh rgba(80,60,30,.25));transition:transform .5s cubic-bezier(.2,1.5,.4,1)}
 .idle .ch span{position:absolute;left:50%;bottom:-3.4vh;transform:translateX(-50%) scale(.6);background:#fff;border:2px solid var(--line);border-radius:999px;padding:.2vh 1.2vh;font-weight:700;font-size:2vh;white-space:nowrap;opacity:0;transition:all .4s}
 .idle .ch.pop{z-index:5}.idle .ch.pop img{transform:scale(1.35) rotate(-4deg)}.idle .ch.pop span{opacity:1;transform:translateX(-50%) scale(1)}
-.idle .cta{position:absolute;left:0;right:0;top:-6vh;text-align:center;font-size:2.6vh;font-weight:700;color:var(--ink)}
+.idle .cta{position:absolute;left:0;right:0;top:-6vh;pointer-events:none;text-align:center;font-size:2.6vh;font-weight:700;color:var(--ink)}
 .idle .cta b{background:#fff;border:2px solid var(--line);border-radius:999px;padding:.8vh 2.4vh;animation:blink 3s ease-in-out infinite}
 @keyframes bob{0%,100%{translate:0 0}50%{translate:0 -1.6vh}}
 @keyframes breathe{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.04)}}
 @keyframes enter{from{opacity:0;scale:.2}to{opacity:1;scale:1}}
 @keyframes blink{0%,100%{opacity:1}50%{opacity:.55}}
+@media(orientation:portrait){.idle .cta{top:63%}}
 @media(max-width:700px){.endgrid{grid-template-columns:1fr}h1{font-size:28px}.story{font-size:18px}}
 </style>
 </head>
@@ -157,10 +158,67 @@ const HARD=/[?&]mode=hard/.test(location.search);   /* hidden facilitator switch
 const VIEW=(location.search.match(/[?&]view=(\w+)/)||[])[1]||"desk";
 /* ---------- api ---------- */
 let STIM=0,OFF=0,S={active:[],counts:{},publicUrl:""},BOARD=null,STAFFPW="";
-async function api(p,o){const r=await fetch(p,o);let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw Object.assign(new Error(j.error||"Something went wrong"),{status:r.status});return j}
-const post=(p,b,h)=>api(p,{method:"POST",headers:Object.assign({"Content-Type":"application/json"},h||{}),body:JSON.stringify(b)});
+/* ---------- data: everything is saved on this tablet ---------- */
+const PUBLIC_URL="https://abhijithgiridhar.github.io/where-in-goa/",KEY="wig-desk-v1",PWHASH="2704b0f5f0a388f4de9e7662477d0d13095566a820728f0a9c6a08d7f55c9b9d";
+const fresh=()=>({records:[],active:[],seq:1,pseq:1,players:{}});
+function load(){const raw=localStorage.getItem(KEY);if(!raw)return fresh();try{return Object.assign(fresh(),JSON.parse(raw))}catch(e){localStorage.setItem(KEY+"-damaged",raw);return fresh()}}
+function save(db){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){throw new Error("This tablet could not save. Turn off private browsing and try again.")}}
+const fail=(msg,status)=>{throw Object.assign(new Error(msg),{status:status||400})};
+const clean=(s,n)=>String(s==null?"":s).replace(/[\u0000-\u001f<>]/g,"").trim().slice(0,n);
+const pad=n=>String(n).padStart(2,"0");
+const dayOf=ts=>{const d=new Date(ts);return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
+const rank=(a,b)=>b.correct-a.correct||a.secs-b.secs||a.ts-b.ts;
+const pub=r=>({id:r.id,playerNo:r.playerNo,name:r.name,case:r.case,secs:r.secs,correct:r.correct,stamp:r.stamp,ts:r.ts});
+const sum=(l,f)=>l.reduce((s,r)=>s+f(r),0);
+function byPlayer(R){const m={};for(const r of R){const p=m[r.playerNo]||(m[r.playerNo]={playerNo:r.playerNo,name:r.name,cases:new Set(),plays:0,secs:0});p.cases.add(r.case);p.plays++;p.secs+=r.secs;p.name=r.name}
+  return Object.values(m).map(p=>Object.assign(p,{cases:p.cases.size})).sort((a,b)=>b.cases-a.cases||a.secs-b.secs)}
+function boardData(db){const cases={};for(let n=1;n<=20;n++)cases[n]=db.records.filter(r=>r.case===n).sort(rank).slice(0,10).map(pub);
+  return{cases,top:byPlayer(db.records).slice(0,10),fastest:db.records.filter(r=>r.correct===3).sort((a,b)=>a.secs-b.secs).slice(0,10).map(pub),recent:db.records.slice(-8).reverse().map(pub)}}
+function statsData(db){
+  const R=db.records,n=R.length,secs=sum(R,r=>r.secs),players=new Set(R.map(r=>r.playerNo)).size,perCase={};
+  for(let c=1;c<=20;c++){const x=R.filter(r=>r.case===c),k=x.length;perCase[c]={plays:k,avg:k?Math.round(sum(x,r=>r.secs)/k):0,best:k?Math.min(...x.map(r=>r.secs)):0,perfect:x.filter(r=>r.correct===3).length,avgCorrect:k?+(sum(x,r=>r.correct)/k).toFixed(2):0}}
+  const hours=Array(24).fill(0),stamps=Array(7).fill(0),dist=[0,0,0,0],dm={};
+  for(const r of R){hours[new Date(r.ts).getHours()]++;if(r.stamp>=0&&r.stamp<7)stamps[r.stamp]++;dist[r.correct]++;const d=dayOf(r.ts);(dm[d]||(dm[d]=[])).push(r)}
+  const seen=new Set(),daily=Object.keys(dm).sort().map(day=>{const x=dm[day],k=x.length,who=new Set(x.map(r=>r.playerNo));let nw=0;who.forEach(p=>{if(!seen.has(p)){seen.add(p);nw++}});const s=sum(x,r=>r.secs);
+    return{day,plays:k,players:who.size,newPlayers:nw,secs:s,avgSecs:Math.round(s/k),perfectPct:Math.round(100*x.filter(r=>r.correct===3).length/k),avgCorrect:+(sum(x,r=>r.correct)/k).toFixed(2)}});
+  const times=R.map(r=>r.secs).sort((a,b)=>a-b);
+  return{totals:{plays:n,players,totalSecs:secs,avgSecs:n?Math.round(secs/n):0,medianSecs:n?times[Math.floor(n/2)]:0,fastest:n?times[0]:0,slowest:n?times[n-1]:0,perfectPct:n?Math.round(100*dist[3]/n):0,avgCorrect:n?+(sum(R,r=>r.correct)/n).toFixed(2):0,playsPerPlayer:players?+(n/players).toFixed(2):0,activeNow:db.active.length,days:daily.length},
+    perCase,hours,daily,stamps,dist,topPlayers:byPlayer(R).slice(0,15),recent:R.slice(-30).reverse()}
+}
+function csvText(){const db=load();return["id,player_no,name,case,seconds,correct,stamp,day,played_at"].concat(db.records.map(r=>[r.id,r.playerNo,'"'+r.name.replace(/"/g,'""').replace(/^([=+\-@])/,"'$1")+'"',r.case,r.secs,r.correct,r.stamp,dayOf(r.ts),new Date(r.ts).toISOString()].join(","))).join("\n")}
+async function isStaff(pw){const h=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(pw||""));return[...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,"0")).join("")===PWHASH}
+async function api(path,o){
+  const u=new URL(path,"http://local"),p=u.pathname,b=o&&o.body?JSON.parse(o.body):{},staff=()=>isStaff(o&&o.headers&&o.headers["x-staff"]);
+  if(p.startsWith("/api/stats")||p==="/api/delete"||p==="/api/reset"||p==="/api/restore"){if(!await staff())fail("Wrong password",401)}
+  const db=load();
+  if(p==="/api/state")return{now:Date.now(),active:db.active,publicUrl:PUBLIC_URL,counts:{}};
+  if(p==="/api/board")return boardData(db);
+  if(p.startsWith("/api/player/")){const no=decodeURIComponent(p.slice(12)).toUpperCase();return db.records.filter(r=>r.playerNo===no).map(pub)}
+  if(p==="/api/players"){const q=clean(u.searchParams.get("q"),16).toLowerCase(),cnt={};db.records.forEach(r=>cnt[r.playerNo]=(cnt[r.playerNo]||0)+1);
+    return Object.entries(db.players).map(([no,v])=>({playerNo:no,name:v.name,plays:cnt[no]||0})).filter(x=>!q||x.name.toLowerCase().includes(q)||x.playerNo.toLowerCase().includes(q)||fmtNo(x.playerNo).toLowerCase().includes(q)).sort((a,b)=>b.playerNo.localeCompare(a.playerNo)).slice(0,60)}
+  if(p==="/api/start"){const name=clean(b.name,16),c=+b.case;let no=b.playerNo||"",isNew=false;
+    if(!name||!(c>=1&&c<=20))fail("Please add a name and a case.");
+    if(no&&!db.players[no])fail("That player number does not exist.");
+    if(db.active.some(a=>a.case===c))fail("That case is being played right now. Pick a different case.",409);
+    if(no&&db.active.some(a=>a.playerNo===no))fail("This player number is already out exploring.",409);
+    if(!no){no="SAF"+String(db.pseq++).padStart(4,"0");db.players[no]={name,created:Date.now()};isNew=true}
+    const s={id:db.seq++,playerNo:no,name,case:c,startedAt:Date.now(),stoppedAt:null};db.active.push(s);save(db);return Object.assign({fresh:isNew},s)}
+  if(p==="/api/stop"){const s=db.active.find(a=>a.id===+b.id);if(!s)fail("That game was not found.",404);if(!s.stoppedAt){s.stoppedAt=Date.now();save(db)}return s}
+  if(p==="/api/cancel"){db.active=db.active.filter(a=>a.id!==+b.id);save(db);return{ok:true}}
+  if(p==="/api/finish"){const s=db.active.find(a=>a.id===+b.id);if(!s)fail("That game was not found.",404);
+    const rec={id:s.id,playerNo:s.playerNo,name:s.name,case:s.case,secs:Math.max(1,Math.round(((s.stoppedAt||Date.now())-s.startedAt)/1000)),correct:Math.min(3,Math.max(0,b.correct|0)),stamp:Math.min(6,Math.max(0,b.stamp|0)),ts:Date.now()};
+    rec.variant=db.records.filter(r=>r.case===s.case).length%3;db.records.push(rec);db.active=db.active.filter(a=>a.id!==s.id);save(db);
+    const same=db.records.filter(r=>r.case===s.case).sort(rank);return{record:rec,place:same.findIndex(r=>r.id===rec.id)+1,of:same.length}}
+  if(p==="/api/stats")return Object.assign(statsData(db),{hasBackup:!!localStorage.getItem(KEY+"-backup")});
+  if(p==="/api/delete"){db.records=db.records.filter(r=>r.id!==+b.id);save(db);return{ok:true}}
+  if(p==="/api/reset"){if(b.confirm!=="RESET")fail("Type RESET to confirm.");const had=db.records.length||db.active.length;if(had)localStorage.setItem(KEY+"-backup",JSON.stringify(db));save(fresh());return{ok:true,backup:!!had}}
+  if(p==="/api/restore"){const raw=localStorage.getItem(KEY+"-backup");if(!raw)fail("There is no backup to bring back.");
+    if(db.records.length||db.active.length)fail("New games have been played since the reset. Reset them first only if you do not need them.");localStorage.setItem(KEY,raw);return{ok:true}}
+  fail("Unknown request",404)
+}
+const post=(p,b,h)=>api(p,{method:"POST",headers:h||{},body:JSON.stringify(b)});
 const now=()=>Date.now()+OFF;
-async function pollState(){const j=await api("/api/state");OFF=j.now-Date.now();S=j;return j}
+async function pollState(){const j=await api("/api/state");OFF=0;S=j;return j}
 async function pollBoard(){BOARD=await api("/api/board");return BOARD}
 /* ---------- stamps drawing ---------- */
 function stampPrims(i){
@@ -298,7 +356,7 @@ function ready(n){
 }
 function started(s){
   view="started";
-  show(`${hdr()}<div class="card center"><h2>The clock is running!</h2><p class="small">PLAYER NUMBER</p><div class="pno">${esc(fmtNo(s.playerNo))}</div><p class="small">${s.fresh?"Write this number on the case card. They will need it to come back for more cases.":"Welcome back!"}</p><div style="max-width:360px;margin:12px auto;text-align:left">${actCard(s)}</div><p>${esc(s.name)} is off to find the characters for<br><b>${esc(CASES[s.case-1].title)}</b>.</p><p class="small">Their timer is also on the big screen.</p><p><button class="btn" id="ok">Done</button></p></div>`);
+  show(`${hdr()}<div class="card center"><h2>The clock is running!</h2><p class="small">PLAYER NUMBER</p><div class="pno">${esc(fmtNo(s.playerNo))}</div><p class="small">${s.fresh?"Write this number on the case card. They will need it to come back for more cases.":"Welcome back!"}</p><div style="max-width:360px;margin:12px auto;text-align:left">${actCard(s)}</div><p>${esc(s.name)} is off to find the characters for<br><b>${esc(CASES[s.case-1].title)}</b>.</p><p class="small">Their timer is running on the desk.</p><p><button class="btn" id="ok">Done</button></p></div>`);
   $("#ok").onclick=home;
 }
 function pick(s){
@@ -394,64 +452,58 @@ async function stats(){
   <p class="small">Characters found per play: 0 right ${j.dist[0]}, 1 right ${j.dist[1]}, 2 right ${j.dist[2]}, 3 right ${j.dist[3]}</p></div>
   <div class="card"><h2>Top players</h2>${j.topPlayers.length?`<table><tr><th>PLAYER</th><th>CASES</th><th>PLAYS</th><th>TIME</th></tr>${j.topPlayers.map(p=>`<tr><td>${esc(p.name)} <span class="small">${esc(fmtNo(p.playerNo))}</span></td><td>${p.cases}</td><td>${p.plays}</td><td>${clock(p.secs)}</td></tr>`).join("")}</table>`:'<p class="small">No plays yet.</p>'}</div>
   <div class="card"><h2>Latest plays</h2>${j.recent.length?`<table><tr><th>WHEN</th><th>PLAYER</th><th>CASE</th><th>FOUND</th><th>TIME</th><th></th></tr>${j.recent.map(r=>`<tr><td>${new Date(r.ts).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</td><td>${esc(r.name)} <span class="small">${esc(fmtNo(r.playerNo))}</span></td><td>${roman(r.case)}</td><td>${r.correct}/3</td><td>${clock(r.secs)}</td><td><button class="btn alt sm" data-d="${r.id}">Remove</button></td></tr>`).join("")}</table>`:'<p class="small">No plays yet.</p>'}</div>
-  <div class="card" style="border-color:#e5a29c"><h2>Reset</h2><p class="small">Clears every play, player and leaderboard, and starts player numbers again at SAF 0001. Use it after testing, before the real event. A backup copy is saved in the data folder first.</p><button class="btn alt sm" id="rst" style="border-color:#c0645a;color:#a8433a">Reset all data...</button></div>`);
+  <div class="card" style="border-color:#e5a29c"><h2>Reset</h2><p class="small">Clears every play, player and leaderboard, and starts player numbers again at SAF 0001. Use it after testing, before the real event. One backup copy stays on this tablet so it can be brought back.</p><button class="btn alt sm" id="rst" style="border-color:#c0645a;color:#a8433a">Reset all data...</button> ${j.hasBackup&&!T.plays&&!T.activeNow?'<button class="btn alt sm" id="rsb">Bring back the last reset</button>':""}</div>`);
   $("#bk").onclick=()=>{clearInterval(STIM);home()};$("#rf").onclick=()=>stats();
   clearInterval(STIM);STIM=setInterval(()=>{if(view==="staff"&&!document.activeElement.closest("#rst"))stats().catch(()=>{});else if(view!=="staff")clearInterval(STIM)},8000);
   window.scrollTo(0,sy);
-  $("#csv").onclick=async()=>{const r=await fetch("/api/export.csv",{headers:{"x-staff":STAFFPW}}),b=await r.blob(),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="where-in-goa-results.csv";a.click()};
+  $("#csv").onclick=async()=>{const b=new Blob([csvText()],{type:"text/csv"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="where-in-goa-results.csv";a.click()};
   document.querySelectorAll("[data-d]").forEach(b=>b.onclick=async()=>{if(confirm("Remove this play from all leaderboards and stats?")){await post("/api/delete",{id:+b.dataset.d},{"x-staff":STAFFPW});stats()}});
+  if($("#rsb"))$("#rsb").onclick=async()=>{try{await post("/api/restore",{},{"x-staff":STAFFPW});stats()}catch(e){alert(e.message)}};
   $("#rst").onclick=async()=>{clearInterval(STIM);const a=prompt("This deletes ALL plays, players and leaderboards (a backup is kept).\\n\\nType RESET to confirm:");
     if(a===null){stats();return}
-    try{const r=await post("/api/reset",{confirm:a.trim()},{"x-staff":STAFFPW});alert("All data cleared."+(r.backup?" Backup saved as data/"+r.backup:""));stats()}catch(e){alert(e.message);stats()}};
+    try{const r=await post("/api/reset",{confirm:a.trim()},{"x-staff":STAFFPW});alert("All data cleared."+(r.backup?" A backup is kept on this tablet.":""));stats()}catch(e){alert(e.message);stats()}};
 }
 /* ======================= BIG SCREEN ======================= */
 let slide=0,slideAt=0;
-function display(){
-  document.body.classList.add("disp");
-  const names=Object.keys(CH_IMG);let mode="",popI=0;
-  const idleHTML=()=>{
-    const n=names.length;let chs="";
-    names.forEach((nm,i)=>{const a=(i/n)*Math.PI*2-Math.PI/2+.12,x=50+42*Math.cos(a),y=46+37*Math.sin(a);
-      chs+=`<div class="ch" data-i="${i}" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;--d1:${(.15*i).toFixed(2)}s;--d2:${(1.6+.23*i).toFixed(2)}s"><img src="${CH_IMG[nm]}" alt=""><span>${esc(nm)}</span></div>`});
-    return`<div class="dtop"><img class="s" src="${SAFL}" alt=""><div></div><img class="g" src="${GFE}" alt=""></div><div class="idle"><div class="mid"><img src="${LOGO}" alt="Where in Goa"></div>${chs}<div class="cta"><b>Pick up a case card and become a detective!</b></div></div>`};
-  setInterval(()=>{if(mode!=="idle")return;const els=document.querySelectorAll(".idle .ch");if(!els.length)return;els.forEach(e=>e.classList.remove("pop"));els[popI%els.length].classList.add("pop");popI++},1700);
-  const draw=()=>{
-    if(!BOARD)return;
-    const A=S.active;
-    if(!A.length){if(mode!=="idle"){mode="idle";app.innerHTML=idleHTML()}return}
-    mode="live";
-    const slides=[{k:0}].concat(CASES.map((c,i)=>({k:i+1})).filter(s=>BOARD.cases[s.k].length));
-    if(now()-slideAt>9000||slide>=slides.length){slide=(slide+1)%slides.length;slideAt=now()}
-    const sl=slides[slide%slides.length];
-    let lb;
-    if(sl.k===0){lb=`<h2>Top detectives</h2>${BOARD.top.length?`<table><tr><th></th><th>DETECTIVE</th><th>CASES</th><th class="r">TOTAL TIME</th></tr>${BOARD.top.slice(0,6).map((r,i)=>`<tr><td class="medal">${medal(i)}</td><td>${esc(r.name)} <span class="small">${esc(fmtNo(r.playerNo))}</span></td><td>${r.cases}</td><td class="r">${clock(r.secs)}</td></tr>`).join("")}</table>`:'<div class="dempty">Be the first detective on the board!</div>'}`}
-    else{lb=`<h2>Case ${roman(sl.k)}: ${esc(CASES[sl.k-1].title)}</h2><table><tr><th></th><th>DETECTIVE</th><th>FOUND</th><th class="r">TIME</th></tr>${rowsFor(BOARD.cases[sl.k].slice(0,6))}</table>`}
-    const rec=BOARD.recent[0];
-    app.innerHTML=`<div class="dtop"><img class="s" src="${SAFL}" alt=""><div class="center"><img class="l" src="${LOGO}" alt="Where in Goa"></div><img class="g" src="${GFE}" alt=""></div>
-    <div class="dmain"><div class="dcard"><h2>Out exploring now</h2><div class="dact">${A.slice(0,6).map(a=>actCard(a)).join("")}</div>${A.length>6?`<div class="dtick">+ ${A.length-6} more detectives...</div>`:""}</div>
-    <div class="dcard dlb">${lb}${rec?`<div class="dtick">Latest: ${esc(rec.name)} solved ${esc(CASES[rec.case-1].title)} in ${clock(rec.secs)}</div>`:""}</div></div>`;
-  };
-  const loop=async()=>{try{await pollState();if(!BOARD||Date.now()%6000<2200)await pollBoard();draw()}catch(e){}};
-  loop();setInterval(loop,2000);
+let idleSince=Date.now(),popI=0,DESK=false;
+function attractHTML(){
+  const names=Object.keys(CH_IMG),n=names.length,tall=innerHeight>innerWidth;let chs="";
+  names.forEach((nm,i)=>{let x,y;
+    if(tall){const rows=[[4,9],[4,23],[4,77],[3,90]];let r=0,k=i;while(k>=rows[r][0]){k-=rows[r][0];r++}const c=rows[r][0];x=50+(k-(c-1)/2)*23+(r%2?3:-3);y=rows[r][1]}
+    else{const a=(i/n)*Math.PI*2-Math.PI/2+.12;x=50+42*Math.cos(a);y=48+37*Math.sin(a)}
+    chs+=`<div class="ch" style="left:${x.toFixed(1)}%;top:${y}%;--d1:${(.12*i).toFixed(2)}s;--d2:${(1.6+.23*i).toFixed(2)}s"><img src="${CH_IMG[nm]}" alt=""><span>${esc(nm)}</span></div>`});
+  return`<div class="dtop"><img class="s" src="${SAFL}" alt="Serendipity Arts Festival 2026"><img class="g" src="${GFE}" alt="Games For Ed"></div><div class="idle"><div class="mid"><img src="${LOGO}" alt="Where in Goa"></div>${chs}<div class="cta"><b>Tap to become a detective!</b></div></div><div class="waves"><i class="w1"></i><i class="w2"></i></div>`;
 }
+function attract(){
+  let a=$("#attract");if(!a){a=document.createElement("div");a.id="attract";document.body.appendChild(a);a.addEventListener("click",()=>{a.remove();idleSince=Date.now()})}
+  a.innerHTML=attractHTML();
+}
+["pointerdown","keydown","input","scroll"].forEach(ev=>addEventListener(ev,()=>{idleSince=Date.now()},true));
+addEventListener("resize",()=>{if($("#attract"))attract()});
+setInterval(()=>{const els=document.querySelectorAll("#attract .ch");if(!els.length)return;els.forEach(e=>e.classList.remove("pop"));els[popI++%els.length].classList.add("pop")},1700);
+setInterval(()=>{if(!DESK||$("#attract")||S.active.length)return;const q=(Date.now()-idleSince)/1000;
+  if(view==="home"&&q>45)attract();else if((view==="end"||view==="boards"||view==="started")&&q>180){home();attract()}},3000);
+/* keep the screen awake while the desk is open */
+const wake=()=>{if(navigator.wakeLock&&document.visibilityState==="visible")navigator.wakeLock.request("screen").catch(()=>{})};
 /* ======================= PHONE page ======================= */
 function phone(raw){
-  let d;try{d=JSON.parse(unb64u(raw))}catch(e){return offline()}
-  if(!d||!d.n||!CASES[d.c-1]||!STAMPS[d.k])return offline();
+  let d;try{d=JSON.parse(unb64u(raw))}catch(e){return badLink()}
+  if(!d||!d.n||!CASES[d.c-1]||!STAMPS[d.k])return badLink();
   show(`${hdr()}<div class="card center"><p class="small">DETECTIVE CASE FILE - CLOSED</p><h2 class="title">${esc(d.n)}</h2><p class="small">Detective number ${esc(fmtNo(d.p))}</p>
   <div class="stampbox">${stampSVG(d.k)}<p><b>${esc(STAMPS[d.k].name)} stamp!</b></p><div class="why">${esc(whyText(d))}</div></div>
   <h2 class="title" style="font-size:24px;margin-top:14px">${esc(CASES[d.c-1].title)}</h2><p class="small">Solved in ${esc(longTime(d.t))}${d.q?" - #"+d.q+" of "+d.o+" on the leaderboard":""}</p><p class="story" style="text-align:left">${esc(makeStory(d))}</p>
   <p><button class="btn go" id="dl" style="font-size:24px;padding:18px 30px">Download my PDF</button></p></div>`);
   $("#dl").onclick=()=>downloadPDF(d);
 }
-function offline(){show(`${hdr()}<div class="card center"><h2>Detective Desk is not connected</h2><p>This page needs the Detective Desk server running on the laptop, on the same Wi-Fi as this iPad.</p><p class="small">On the laptop, double-click "Start Detective Desk", then open the address it shows.</p><p><button class="btn" onclick="location.reload()">Try again</button></p></div>`)}
+function badLink(){show(`${hdr()}<div class="card center"><h2>That link did not work</h2><p>Please scan the QR code on the Detective Desk again.</p></div>`)}
 /* ======================= start ======================= */
+if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 (async()=>{
   if(location.hash.startsWith("#d="))return phone(location.hash.slice(3));
-  try{await pollState()}catch(e){return offline()}
-  if(VIEW==="display")return display();
-  home();
-  setInterval(async()=>{try{await pollState();if(view==="home")paintActive()}catch(e){}},2000);
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+  wake();document.addEventListener("visibilitychange",wake);document.addEventListener("pointerdown",wake,{once:true});
+  DESK=true;await pollState();home();if(!S.active.length)attract();
+  setInterval(async()=>{await pollState();if(view==="home")paintActive()},2000);
 })();
 </script>
 </body>
