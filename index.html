@@ -55,6 +55,25 @@ input.name:focus{outline:3px solid #9fd0cc;border-color:var(--teal)}
 .tile.sel:after{content:attr(data-n);position:absolute;top:6px;right:8px;width:32px;height:32px;border-radius:50%;background:var(--teal2);color:#fff;font-weight:700;font-size:19px;line-height:32px;text-align:center}
 .tile.right{border-color:var(--ok);background:#e9f6ec;box-shadow:0 0 0 4px #b6e0c4}.tile.right:after{content:"\2713";position:absolute;top:4px;right:8px;color:var(--ok);font-size:30px;font-weight:700}
 .tile.miss{opacity:.55}.tile.wrong{border-color:var(--gold);background:#fff6e1}
+.teamrow{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin:18px 0}
+.teambtn{font:inherit;font-size:40px;font-weight:700;width:96px;height:96px;border-radius:18px;border:3px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}.teambtn.on{border-color:var(--teal2);background:#e6f4f2}
+.grow{display:grid;grid-template-columns:34px minmax(0,1.3fr) minmax(0,1fr);gap:10px;align-items:center}.grow b{font-size:18px;color:var(--ink2);text-align:right}
+.grow input.name,.grow select.sel{font-size:19px;padding:10px 12px;margin:4px 0;min-width:0}
+.gm{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;border:2px solid var(--line);border-radius:12px;padding:10px 14px;margin:8px 0}
+.gm>div:first-child{flex:1;min-width:200px;overflow-wrap:anywhere;font-size:19px}.gm.ok{border-color:var(--ok);background:#eef3e6}.gm .t{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;min-width:86px;text-align:right}
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:10px;margin:8px 0 14px;min-height:430px}
+.pod{flex:1;max-width:280px;min-width:0;text-align:center}
+.pod .who{font-weight:700;font-size:clamp(17px,2.8vw,26px);line-height:1.2;overflow-wrap:anywhere;margin-bottom:6px;animation:fadein .5s both;animation-delay:calc(var(--d) + .9s)}
+.pod .cast{display:flex;justify-content:center;align-items:flex-end;height:var(--ch);animation:drop .8s cubic-bezier(.25,1.5,.45,1) both;animation-delay:calc(var(--d) + .45s)}
+.pod .cast img{height:82%;max-width:36%;object-fit:contain;object-position:bottom;animation:hop 1.8s ease-in-out infinite}.pod .cast img:nth-child(2){height:100%;animation-delay:.3s}.pod .cast img:nth-child(3){animation-delay:.6s}
+.pod .block{height:var(--h);border-radius:12px 12px 0 0;background:var(--c);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transform-origin:bottom;animation:rise .7s cubic-bezier(.3,1.3,.5,1) both;animation-delay:var(--d)}
+.pod .block b{font-size:clamp(34px,6vw,60px);line-height:1}.pod .block span{font-size:clamp(13px,1.9vw,18px);padding:0 4px}
+.confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:5}.confetti i{position:absolute;top:-24px;width:11px;height:18px;opacity:0;animation:fall 3.6s linear forwards}
+@keyframes rise{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes drop{from{opacity:0;transform:translateY(-160px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+@keyframes hop{0%,100%{translate:0 0}50%{translate:0 -9px}}
+@keyframes fall{0%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:.9;transform:translateY(105vh) rotate(720deg)}}
 .msg{font-size:24px;font-weight:700;text-align:center;margin:8px 0}
 .endgrid{display:grid;grid-template-columns:1fr 250px;gap:20px;align-items:start}
 .pno{display:inline-block;font-size:44px;font-weight:700;letter-spacing:4px;background:#fff;border:3px dashed var(--teal2);border-radius:14px;padding:6px 22px;color:var(--teal2)}
@@ -65,7 +84,7 @@ input.name:focus{outline:3px solid #9fd0cc;border-color:var(--teal)}
 .book{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:6px}.book svg{width:44px;height:44px}.book .no{opacity:.18;filter:grayscale(1)}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.chip{font:inherit;background:#fff;border:2px solid var(--line);border-radius:999px;padding:6px 14px;font-size:16px;color:var(--ink);cursor:pointer}
 .chip.on{background:var(--teal2);border-color:var(--teal2);color:#fff}
-table{width:100%;border-collapse:collapse;font-size:17px}th{text-align:left;font-size:13px;color:var(--ink2);letter-spacing:1px;padding:6px 8px;border-bottom:2px solid var(--line)}td{padding:8px;border-bottom:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:17px}td,.ac .n,.pno~p,.title,.msg,h2{overflow-wrap:anywhere}th{text-align:left;font-size:13px;color:var(--ink2);letter-spacing:1px;padding:6px 8px;border-bottom:2px solid var(--line)}td{padding:8px;border-bottom:1px solid var(--line)}
 tr.me td{background:#e6f4f2;font-weight:700}td.r{text-align:right}.medal{font-weight:700;font-size:20px}
 .stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.stat div{background:#fff;border:2px solid var(--line);border-radius:12px;padding:12px}.stat b{display:block;font-size:30px}.stat span{font-size:13px;color:var(--ink2);letter-spacing:1px}
 .bar{display:flex;align-items:flex-end;gap:3px;height:110px}.bar i{flex:1;background:var(--teal);border-radius:3px 3px 0 0;min-height:2px;position:relative}.bar i:hover:after{content:attr(data-t);position:absolute;top:-22px;left:0;font-size:12px;background:#fff;padding:1px 4px;border:1px solid var(--line);white-space:nowrap}
@@ -274,7 +293,7 @@ const VIEW=(location.search.match(/[?&]view=(\w+)/)||[])[1]||"desk";
 let STIM=0,OFF=0,S={active:[],counts:{},publicUrl:""},BOARD=null,STAFFPW="";
 /* ---------- data: everything is saved on this tablet ---------- */
 const PUBLIC_URL="https://abhijithgiridhar.github.io/where-in-goa/",KEY="wig-desk-v1",PWHASH="2704b0f5f0a388f4de9e7662477d0d13095566a820728f0a9c6a08d7f55c9b9d";
-const fresh=()=>({records:[],active:[],seq:1,pseq:1,players:{}});
+const fresh=()=>({records:[],active:[],groups:[],seq:1,pseq:1,players:{}});
 function load(){const raw=localStorage.getItem(KEY);if(!raw)return fresh();try{return Object.assign(fresh(),JSON.parse(raw))}catch(e){localStorage.setItem(KEY+"-damaged",raw);return fresh()}}
 function save(db){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){throw new Error("This tablet could not save. Turn off private browsing and try again.")}}
 const fail=(msg,status)=>{throw Object.assign(new Error(msg),{status:status||400})};
@@ -290,19 +309,20 @@ function boardData(db){const cases={};for(let n=1;n<=20;n++)cases[n]=db.records.
   return{cases,top:byPlayer(db.records).slice(0,10),fastest:db.records.filter(r=>r.correct===3).sort((a,b)=>a.secs-b.secs).slice(0,10).map(pub),recent:db.records.slice(-8).reverse().map(pub)}}
 function statsData(db){
   const R=db.records,n=R.length,secs=sum(R,r=>r.secs),players=new Set(R.map(r=>r.playerNo)).size,perCase={};
+  const heads=l=>sum(l,r=>r.team||1),sizes=[1,2,3,4,5,6].map(t=>R.filter(r=>(r.team||1)===t).length);
   for(let c=1;c<=20;c++){const x=R.filter(r=>r.case===c),k=x.length;perCase[c]={plays:k,avg:k?Math.round(sum(x,r=>r.secs)/k):0,best:k?Math.min(...x.map(r=>r.secs)):0,perfect:x.filter(r=>r.correct===3).length,avgCorrect:k?+(sum(x,r=>r.correct)/k).toFixed(2):0}}
   const hours=Array(24).fill(0),stamps=Array(7).fill(0),dist=[0,0,0,0],dm={};
   for(const r of R){hours[new Date(r.ts).getHours()]++;if(r.stamp>=0&&r.stamp<7)stamps[r.stamp]++;dist[r.correct]++;const d=dayOf(r.ts);(dm[d]||(dm[d]=[])).push(r)}
   const seen=new Set(),daily=Object.keys(dm).sort().map(day=>{const x=dm[day],k=x.length,who=new Set(x.map(r=>r.playerNo));let nw=0;who.forEach(p=>{if(!seen.has(p)){seen.add(p);nw++}});const s=sum(x,r=>r.secs);
-    return{day,plays:k,players:who.size,newPlayers:nw,secs:s,avgSecs:Math.round(s/k),perfectPct:Math.round(100*x.filter(r=>r.correct===3).length/k),avgCorrect:+(sum(x,r=>r.correct)/k).toFixed(2)}});
+    return{day,children:heads(x),plays:k,players:who.size,newPlayers:nw,secs:s,avgSecs:Math.round(s/k),perfectPct:Math.round(100*x.filter(r=>r.correct===3).length/k),avgCorrect:+(sum(x,r=>r.correct)/k).toFixed(2)}});
   const times=R.map(r=>r.secs).sort((a,b)=>a-b);
-  return{totals:{plays:n,players,totalSecs:secs,avgSecs:n?Math.round(secs/n):0,medianSecs:n?times[Math.floor(n/2)]:0,fastest:n?times[0]:0,slowest:n?times[n-1]:0,perfectPct:n?Math.round(100*dist[3]/n):0,avgCorrect:n?+(sum(R,r=>r.correct)/n).toFixed(2):0,playsPerPlayer:players?+(n/players).toFixed(2):0,activeNow:db.active.length,days:daily.length},
+  return{sizes,totals:{children:heads(R),avgTeam:n?+(heads(R)/n).toFixed(1):0,schoolGroups:new Set(R.filter(r=>r.group).map(r=>r.group)).size,plays:n,players,totalSecs:secs,avgSecs:n?Math.round(secs/n):0,medianSecs:n?times[Math.floor(n/2)]:0,fastest:n?times[0]:0,slowest:n?times[n-1]:0,perfectPct:n?Math.round(100*dist[3]/n):0,avgCorrect:n?+(sum(R,r=>r.correct)/n).toFixed(2):0,playsPerPlayer:players?+(n/players).toFixed(2):0,activeNow:db.active.length,days:daily.length},
     perCase,hours,daily,stamps,dist,topPlayers:byPlayer(R).slice(0,15),recent:R.slice(-30).reverse()}
 }
 const cell=v=>{v=String(v==null?"":v).replace(/^([=+\-@])/,"'$1");return/[",\t\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
 function dataRows(){const db=load(),hm=ts=>ts?new Date(ts).toLocaleTimeString("en-GB"):"";
-  return[["Player number","Name","Date","Started","Finished","Case no","Case","Seconds","Time","Characters found (of 3)","Characters found","Characters picked","Characters on the case","Stamp","Play id"]].concat(db.records.map(r=>{const c=CASES[r.case-1],p=r.picked||[];
-    return[fmtNo(r.playerNo),r.name,dayOf(r.ts),hm(r.startedAt),hm(r.ts),r.case,c.title,r.secs,clock(r.secs),r.correct,p.filter(x=>c.chars.includes(x)).join("; "),p.join("; "),c.chars.join("; "),STAMPS[r.stamp].name,r.id]}))}
+  return[["Player number","Name","Number of players","School group","School","Date","Started","Finished","Case no","Case","Seconds","Time","Characters found (of 3)","Characters found","Characters picked","Characters on the case","Stamp","Play id"]].concat(db.records.map(r=>{const c=CASES[r.case-1],p=r.picked||[];
+    return[fmtNo(r.playerNo),r.name,r.team||"",r.group?"Yes":"",r.school||"",dayOf(r.ts),hm(r.startedAt),hm(r.ts),r.case,c.title,r.secs,clock(r.secs),r.correct,p.filter(x=>c.chars.includes(x)).join("; "),p.join("; "),c.chars.join("; "),STAMPS[r.stamp].name,r.id]}))}
 const csvText=()=>"﻿"+dataRows().map(r=>r.map(cell).join(",")).join("\r\n");
 const tsvText=()=>dataRows().map(r=>r.map(v=>cell(String(v).replace(/[\t\n]/g," "))).join("\t")).join("\n");
 /* tablets get the share sheet (Files, Mail, AirDrop); computers get a normal download */
@@ -316,22 +336,35 @@ async function api(path,o){
   const u=new URL(path,"http://local"),p=u.pathname,b=o&&o.body?JSON.parse(o.body):{},staff=()=>isStaff(o&&o.headers&&o.headers["x-staff"]);
   if(p.startsWith("/api/stats")||p==="/api/delete"||p==="/api/reset"||p==="/api/restore"){if(!await staff())fail("Wrong password",401)}
   const db=load();
-  if(p==="/api/state")return{now:Date.now(),active:db.active,publicUrl:PUBLIC_URL,counts:{}};
+  if(p==="/api/group/start"){const school=clean(b.school,60),list=(b.members||[]).map(m=>({name:clean(m.name,40),case:+m.case})).filter(m=>m.name);
+    if(!list.length)fail("Please type at least one name.");
+    if(list.some(m=>!(m.case>=1&&m.case<=20)))fail("Every detective needs a case.");
+    const twice=list.find((m,i)=>list.findIndex(x=>x.case===m.case)!==i);if(twice)fail("Case "+roman(twice.case)+" is given to two detectives. Each case card can only go to one.");
+    const busy=list.find(m=>db.active.some(a=>a.case===m.case));if(busy)fail("Case "+roman(busy.case)+" is being played right now. Give "+busy.name+" a different case.");
+    const g={id:db.seq++,school,startedAt:Date.now(),endedAt:null,members:[]};
+    for(const m of list){const no="SAF"+String(db.pseq++).padStart(4,"0");db.players[no]={name:m.name,created:g.startedAt};
+      const s={id:db.seq++,playerNo:no,name:m.name,team:1,case:m.case,group:g.id,school,startedAt:g.startedAt,stoppedAt:null};db.active.push(s);g.members.push({id:s.id,playerNo:no,name:m.name,case:m.case})}
+    db.groups.push(g);save(db);return g}
+  if(p==="/api/group/get"){const g=db.groups.find(x=>x.id===+u.searchParams.get("id"));if(!g)fail("That group was not found.",404);
+    return{group:g,members:g.members.map(m=>({...m,active:db.active.find(a=>a.id===m.id)||null,record:db.records.find(r=>r.id===m.id)||null}))}}
+  if(p==="/api/group/end"){const g=db.groups.find(x=>x.id===+b.id);if(!g)fail("That group was not found.",404);db.active=db.active.filter(a=>a.group!==g.id);g.endedAt=g.endedAt||Date.now();
+    if(!db.records.some(r=>r.group===g.id))db.groups=db.groups.filter(x=>x!==g);save(db);return{ok:true}}
+  if(p==="/api/state")return{now:Date.now(),groups:db.groups.slice(-6).reverse(),active:db.active,publicUrl:PUBLIC_URL,counts:{}};
   if(p==="/api/board")return boardData(db);
   if(p.startsWith("/api/player/")){const no=decodeURIComponent(p.slice(12)).toUpperCase();return db.records.filter(r=>r.playerNo===no).map(pub)}
-  if(p==="/api/players"){const q=clean(u.searchParams.get("q"),16).toLowerCase(),cnt={};db.records.forEach(r=>cnt[r.playerNo]=(cnt[r.playerNo]||0)+1);
+  if(p==="/api/players"){const q=clean(u.searchParams.get("q"),40).toLowerCase(),cnt={};db.records.forEach(r=>cnt[r.playerNo]=(cnt[r.playerNo]||0)+1);
     return Object.entries(db.players).map(([no,v])=>({playerNo:no,name:v.name,plays:cnt[no]||0})).filter(x=>!q||x.name.toLowerCase().includes(q)||x.playerNo.toLowerCase().includes(q)||fmtNo(x.playerNo).toLowerCase().includes(q)).sort((a,b)=>b.playerNo.localeCompare(a.playerNo)).slice(0,60)}
-  if(p==="/api/start"){const name=clean(b.name,16),c=+b.case;let no=b.playerNo||"",isNew=false;
+  if(p==="/api/start"){const name=clean(b.name,40),c=+b.case,team=Math.min(6,Math.max(1,b.team|0));let no=b.playerNo||"",isNew=false;
     if(!name||!(c>=1&&c<=20))fail("Please add a name and a case.");
     if(no&&!db.players[no])fail("That player number does not exist.");
     if(db.active.some(a=>a.case===c))fail("That case is being played right now. Pick a different case.",409);
     if(no&&db.active.some(a=>a.playerNo===no))fail("This player number is already out exploring.",409);
     if(!no){no="SAF"+String(db.pseq++).padStart(4,"0");db.players[no]={name,created:Date.now()};isNew=true}
-    const s={id:db.seq++,playerNo:no,name,case:c,startedAt:Date.now(),stoppedAt:null};db.active.push(s);save(db);return Object.assign({fresh:isNew},s)}
+    const s={id:db.seq++,playerNo:no,name,team,case:c,startedAt:Date.now(),stoppedAt:null};db.active.push(s);save(db);return Object.assign({fresh:isNew},s)}
   if(p==="/api/stop"){const s=db.active.find(a=>a.id===+b.id);if(!s)fail("That game was not found.",404);if(!s.stoppedAt){s.stoppedAt=Date.now();save(db)}return s}
   if(p==="/api/cancel"){db.active=db.active.filter(a=>a.id!==+b.id);save(db);return{ok:true}}
   if(p==="/api/finish"){const s=db.active.find(a=>a.id===+b.id);if(!s)fail("That game was not found.",404);
-    const rec={id:s.id,playerNo:s.playerNo,name:s.name,case:s.case,secs:Math.max(1,Math.round(((s.stoppedAt||Date.now())-s.startedAt)/1000)),correct:Math.min(3,Math.max(0,b.correct|0)),picked:(b.picked||[]).filter(x=>ALL.includes(x)).slice(0,3),startedAt:s.startedAt,stamp:Math.min(6,Math.max(0,b.stamp|0)),ts:Date.now()};
+    const rec={id:s.id,playerNo:s.playerNo,name:s.name,case:s.case,secs:Math.max(1,Math.round(((s.stoppedAt||Date.now())-s.startedAt)/1000)),correct:Math.min(3,Math.max(0,b.correct|0)),picked:(b.picked||[]).filter(x=>ALL.includes(x)).slice(0,3),startedAt:s.startedAt,team:s.team||1,group:s.group||0,school:s.school||"",stamp:Math.min(6,Math.max(0,b.stamp|0)),ts:Date.now()};
     rec.variant=db.records.filter(r=>r.case===s.case).length%3;db.records.push(rec);db.active=db.active.filter(a=>a.id!==s.id);save(db);
     const same=db.records.filter(r=>r.case===s.case).sort(rank);return{record:rec,place:same.findIndex(r=>r.id===rec.id)+1,of:same.length}}
   if(p==="/api/stats")return Object.assign(statsData(db),{hasBackup:!!localStorage.getItem(KEY+"-backup")});
@@ -411,11 +444,12 @@ function buildPDF(d){
   const wave=(base,amp,col)=>{let p=`${hex(col)} rg 0 0 m `;for(let x=0;x<=W;x+=5)p+=`${x} ${(base+amp*Math.sin(x/38)).toFixed(2)} l `;return p+`${W} 0 l h f\n`};
   o+=wave(44,6,"#8cc9c4")+wave(26,5,"#5fa8a3")+ctext("Serendipity Arts Festival 2026  -  Where in Goa  -  Made by Games For Ed",54,9.5,"F3","#6b5444");
   /* story page(s): biggest type that fits on one page */
-  const paras=makeStory(d),layout=fs=>{const L=[];for(const p of paras){L.push({h:p.h});for(const l of wrap(p.t,fs,483,false))L.push({l});L.push({gap:1})}return L},
+  const paras=makeStory(d),layout=fs=>{const L=[];for(const p of paras){for(const h of wrap(p.h,fs+1,483,true))L.push({h});for(const l of wrap(p.t,fs,483,false))L.push({l});L.push({gap:1})}return L},
     height=(L,fs)=>L.reduce((s,x)=>s+(x.h?fs*1.7:x.l!=null?fs*1.38:fs*.6),0);
   let fs=17;while(fs>12&&height(layout(fs),fs)>640)fs-=.5;
   const pages=[o],frame=()=>"0.957 0.925 0.871 rg 0 0 595 842 re f\n0.404 0.329 0.267 RG 2 w [6 4] 0 d 22 22 551 798 re S [] 0 d\n";
-  let s2=frame()+ctext(d.n+"'s detective story",778,24,"F2","#6b5444")+ctext(c.title+"  -  "+fmtNo(d.p),756,12,"F3","#9a8470"),yy=722;
+  const ttl=d.n+"'s detective story";let ts=24;while(tw(ttl,ts,true)>480&&ts>13)ts-=1;
+  let s2=frame()+ctext(ttl,778,ts,"F2","#6b5444")+ctext(c.title+"  -  "+fmtNo(d.p),756,12,"F3","#9a8470"),yy=722;
   for(const x of layout(fs)){if(yy<80){pages.push(s2);s2=frame();yy=778}
     if(x.h){yy-=fs*.35;s2+=text(x.h,56,yy,fs+1,"F2","#3f8d88");yy-=fs*1.35}else if(x.l!=null){s2+=text(x.l,56,yy,fs,"F1","#3d2f25");yy-=fs*1.38}else yy-=fs*.6}
   s2+=wave(30,5,"#8cc9c4")+wave(16,4,"#5fa8a3");pages.push(s2);
@@ -440,25 +474,27 @@ const actCard=(a,btns)=>`<div class="ac"><div class="n">${esc(a.name)} <span cla
 let view="home",F={name:"",pn:"",case:0};
 function home(){
   view="home";
-  show(`${hdr()}<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Detective Desk</h2><div class="row"><button class="btn go" id="new" style="font-size:24px;padding:16px 30px">+ New detective</button><button class="btn alt" id="ret">Coming back?</button><button class="btn alt" id="lb">Leaderboards</button></div></div></div>
+  show(`${hdr()}<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Detective Desk</h2><div class="row"><button class="btn go" id="new" style="font-size:24px;padding:16px 30px">+ New detective</button><button class="btn" id="sg">School group</button><button class="btn alt" id="ret">Coming back?</button><button class="btn alt" id="lb">Leaderboards</button></div></div></div>
   <div class="card"><h2>Out exploring right now</h2><div id="act"></div></div><div class="foot"><a id="staff">Staff</a></div>`);
-  $("#new").onclick=()=>{F={name:"",pn:"",case:0};newp()};$("#ret").onclick=()=>returning();$("#lb").onclick=boards;$("#staff").onclick=staffLogin;paintActive();
+  $("#new").onclick=()=>{F={name:"",pn:"",case:0};newp()};$("#ret").onclick=()=>returning();$("#lb").onclick=boards;$("#staff").onclick=staffLogin;$("#sg").onclick=()=>groupHome();paintActive();
 }
 function paintActive(){
   const el=$("#act");if(!el||view!=="home")return;
-  const A=S.active;
-  el.innerHTML=A.length?`<div class="act">${A.map(a=>actCard(a,`<div class="row" style="margin-top:6px"><button class="btn sm" data-back="${a.id}">${a.stoppedAt?"Pick characters":"They are back!"}</button><button class="btn alt sm" data-x="${a.id}">Cancel</button></div>`)).join("")}</div>`:`<p class="small">Nobody is out right now. Press "New detective" to start someone.</p>`;
+  const A=S.active.filter(a=>!a.group),open=(S.groups||[]).filter(g=>!g.endedAt);
+  const gh=open.map(g=>{const out=S.active.filter(a=>a.group===g.id&&!a.stoppedAt).length;return`<p class="row"><button class="btn" data-g="${g.id}">Open school group${g.school?": "+esc(g.school):""}</button><span class="small">${g.members.length} detective${g.members.length>1?"s":""}, ${out} still out</span></p>`}).join("");
+  el.innerHTML=gh+(A.length?`<div class="act">${A.map(a=>actCard(a,`<div class="row" style="margin-top:6px"><button class="btn sm" data-back="${a.id}">${a.stoppedAt?"Pick characters":"They are back!"}</button><button class="btn alt sm" data-x="${a.id}">Cancel</button></div>`)).join("")}</div>`:gh?"":`<p class="small">Nobody is out right now. Press "New detective" to start someone.</p>`);
+  el.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>groupRun(+b.dataset.g));
   el.querySelectorAll("[data-back]").forEach(b=>b.onclick=async()=>{const a=S.active.find(x=>x.id==b.dataset.back);try{const s=a.stoppedAt?a:await post("/api/stop",{id:a.id});pick(s)}catch(e){alert(e.message)}});
   el.querySelectorAll("[data-x]").forEach(b=>b.onclick=async()=>{const a=S.active.find(x=>x.id==b.dataset.x);if(confirm("Cancel "+a.name+"'s game? The time will not be saved.")){await post("/api/cancel",{id:a.id});await pollState();paintActive()}});
 }
 function newp(err){
   view="newp";
   show(`${hdr()}<div class="card"><h2>New detective</h2>${err?`<div class="err">${esc(err)}</div>`:""}
-  <p class="small">First name or nickname</p><input class="name" id="nm" maxlength="16" placeholder="e.g. Asha" value="${esc(F.name)}">
+  <p class="small">First name or nickname</p><input class="name" id="nm" maxlength="40" placeholder="e.g. Asha" value="${esc(F.name)}">
   <p class="small">A player number (SAF + 4 digits) is given automatically when the game starts.</p>
   <p class="row"><button class="btn" id="nx">Choose a case</button><button class="btn alt" id="bk">Back</button></p></div>`);
   $("#bk").onclick=home;$("#nm").focus();
-  const go=()=>{const n=$("#nm").value.trim();if(!n)return newp("Please type a name.");F.name=n;F.pn="";chooseCase()};
+  const go=()=>{const n=$("#nm").value.trim();if(!n)return newp("Please type a name.");F.name=n;F.pn="";teamSize()};
   $("#nx").onclick=go;$("#nm").onkeydown=e=>{if(e.key==="Enter")go()};
 }
 async function returning(q){
@@ -469,7 +505,12 @@ async function returning(q){
   <p><button class="btn alt" id="bk">Back</button></p></div>`);
   $("#bk").onclick=home;const qi=$("#q");qi.focus();qi.setSelectionRange(qi.value.length,qi.value.length);
   let tm;qi.oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>returning(qi.value),350)};
-  document.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{F={name:b.dataset.n,pn:b.dataset.p,case:0};chooseCase()});
+  document.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{F={name:b.dataset.n,pn:b.dataset.p,case:0};teamSize()});
+}
+function teamSize(){
+  view="team";
+  show(`${hdr()}<div class="card center"><h2>How many detectives are playing?</h2><p>${esc(F.name)}, count everyone solving this case together.</p><div class="teamrow">${[1,2,3,4,5,6].map(n=>`<button class="teambtn${F.team===n?" on":""}" data-t="${n}">${n}</button>`).join("")}</div><p><button class="btn alt" id="bk">Back</button></p></div>`);
+  $("#bk").onclick=()=>F.pn?returning():newp();document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{F.team=+b.dataset.t;chooseCase()});
 }
 async function chooseCase(err){
   view="cases";let done=[];
@@ -478,7 +519,7 @@ async function chooseCase(err){
   show(`${hdr()}<div class="card"><h2>${esc(F.name)} <span class="small">${F.pn?esc(fmtNo(F.pn)):"new detective"}</span></h2>${err?`<div class="err">${esc(err)}</div>`:""}<p>Which case card did you hand them?</p>
   <div class="cases">${CASES.map((c,i)=>`<button class="case${done.includes(i+1)?" done":""}${busy.has(i+1)?" busy":""}" data-i="${i+1}"><b>CASE ${roman(i+1)}</b><span>${esc(c.title)}</span></button>`).join("")}</div>
   <p><button class="btn alt" id="bk">Back</button></p></div>`);
-  $("#bk").onclick=()=>F.pn?returning():newp();document.querySelectorAll(".case").forEach(b=>b.onclick=()=>ready(+b.dataset.i));
+  $("#bk").onclick=teamSize;document.querySelectorAll(".case").forEach(b=>b.onclick=()=>ready(+b.dataset.i));
 }
 function ready(n){
   view="ready";const c=CASES[n-1];
@@ -486,7 +527,7 @@ function ready(n){
   <p class="center">Ready, ${esc(F.name)}? Hand over the 3 character cards.<br>The clock starts when you press <b>Go</b>.</p>
   <p class="center"><button class="btn go" id="go">GO!</button></p><p class="center"><button class="btn alt" id="bk">Pick a different case</button></p>`);
   $("#bk").onclick=()=>chooseCase();
-  $("#go").onclick=async()=>{$("#go").disabled=true;try{const s=await post("/api/start",{name:F.name,playerNo:F.pn,case:n});F.pn=s.playerNo;await pollState();started(s)}catch(e){chooseCase(e.message)}};
+  $("#go").onclick=async()=>{$("#go").disabled=true;try{const s=await post("/api/start",{name:F.name,playerNo:F.pn,case:n,team:F.team||1});F.pn=s.playerNo;await pollState();started(s)}catch(e){chooseCase(e.message)}};
 }
 function started(s){
   view="started";
@@ -499,8 +540,8 @@ function pick(s){
   const secs=Math.max(1,Math.round(((s.stoppedAt||now())-s.startedAt)/1000));
   show(`${hdr()}<div class="card"><p class="small">CASE ${roman(s.case)} - ${esc(c.title)} - ${esc(s.name)} - Time ${clock(secs)}</p><h2>Who did ${esc(s.name)} find?</h2>
   <p>Tap the <b>3 characters</b> from the cards.</p><div class="grid">${tiles.map((n,i)=>`<button class="tile" data-i="${i}"><img src="${CH_IMG[n]}" alt=""><span>${esc(n)}</span></button>`).join("")}</div>
-  <p class="center" id="mid"><span class="chip" id="cnt">0 of 3 picked</span></p><p class="center"><button class="btn" id="chk" disabled>Check the answers</button></p><p class="center"><button class="btn alt sm" id="bk">Back to the desk</button></p></div>`);
-  $("#bk").onclick=home;
+  <p class="center" id="mid"><span class="chip" id="cnt">0 of 3 picked</span></p><p class="center"><button class="btn" id="chk" disabled>Check the answers</button></p><p class="center"><button class="btn alt sm" id="bk">${s.group?"Back to the group":"Back to the desk"}</button></p></div>`);
+  $("#bk").onclick=()=>s.group?groupRun(s.group):home();
   document.querySelectorAll(".tile").forEach(t=>t.onclick=()=>{const i=+t.dataset.i,k=sel.indexOf(i);if(k>=0)sel.splice(k,1);else if(sel.length<3)sel.push(i);
     document.querySelectorAll(".tile").forEach(x=>{const p=sel.indexOf(+x.dataset.i);x.classList.toggle("sel",p>=0);if(p>=0)x.dataset.n=p+1;else delete x.dataset.n});
     $("#cnt").textContent=sel.length+" of 3 picked";$("#chk").disabled=sel.length!=3});
@@ -513,8 +554,9 @@ function pick(s){
     try{
       const hist=(await api("/api/player/"+s.playerNo)).map(r=>r.case),st=chooseStamp(s.case,correct,secs,hist);
       const r=await post("/api/finish",{id:s.id,correct,stamp:st.k,picked:sel.map(i=>tiles[i])});
-      $("#chk").outerHTML='<button class="btn go" id="end" style="font-size:26px">See the ending!</button>';
-      $("#end").onclick=()=>ending(r,st,hist);
+      if(s.group){$("#chk").outerHTML='<button class="btn go" id="end" style="font-size:26px">Next detective</button>';$("#end").onclick=()=>groupRun(s.group);$("#bk").remove()}
+      else{$("#chk").outerHTML='<button class="btn go" id="end" style="font-size:26px">See the ending!</button>';
+      $("#end").onclick=()=>ending(r,st,hist)}
     }catch(e){$("#mid").innerHTML=`<div class="err">${esc(e.message)}</div>`;$("#chk").outerHTML='<button class="btn" id="bk2">Back to the desk</button>';$("#bk2").onclick=home}
   };
 }
@@ -573,20 +615,21 @@ async function stats(){
   const none='<p class="small">Charts will appear as soon as the first detective finishes a case.</p>';
   show(`${hdr()}<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Event stats</h2><div class="row"><button class="btn sm" id="rf">Refresh</button><button class="btn sm" id="csv">Download all data</button><button class="btn alt sm" id="cpy">Copy for Sheets</button><button class="btn alt sm" id="bk">Back</button></div></div>
   <p class="small">Updates by itself every few seconds. <b>Download all data</b> gives one row per play, ready for Excel or Google Sheets.</p>
-  <div class="stat" style="margin-top:12px"><div><b>${T.plays}</b><span>TIMES PLAYED</span></div><div><b>${T.players}</b><span>DIFFERENT PLAYERS</span></div><div><b>${hrs(T.totalSecs)}</b><span>TOTAL TIME PLAYED</span></div><div><b>${clock(T.avgSecs)}</b><span>AVERAGE TIME</span></div><div><b>${clock(T.medianSecs)}</b><span>MEDIAN TIME</span></div><div><b>${T.plays?clock(T.fastest):"-"}</b><span>FASTEST SOLVE</span></div><div><b>${T.plays?clock(T.slowest):"-"}</b><span>SLOWEST SOLVE</span></div><div><b>${T.perfectPct}%</b><span>FOUND ALL 3</span></div><div><b>${T.avgCorrect}</b><span>AVG CHARACTERS FOUND (OF 3)</span></div><div><b>${T.playsPerPlayer}</b><span>PLAYS PER PLAYER</span></div><div><b>${T.days}</b><span>DAYS WITH PLAYS</span></div><div><b>${T.activeNow}</b><span>OUT EXPLORING NOW</span></div></div></div>
+  <div class="stat" style="margin-top:12px"><div><b>${T.plays}</b><span>TIMES PLAYED</span></div><div><b>${T.players}</b><span>DIFFERENT PLAYERS</span></div><div><b>${T.children}</b><span>CHILDREN PLAYING (WITH TEAMMATES)</span></div><div><b>${T.avgTeam}</b><span>AVG PLAYERS PER GAME</span></div><div><b>${T.schoolGroups}</b><span>SCHOOL GROUPS</span></div><div><b>${hrs(T.totalSecs)}</b><span>TOTAL TIME PLAYED</span></div><div><b>${clock(T.avgSecs)}</b><span>AVERAGE TIME</span></div><div><b>${clock(T.medianSecs)}</b><span>MEDIAN TIME</span></div><div><b>${T.plays?clock(T.fastest):"-"}</b><span>FASTEST SOLVE</span></div><div><b>${T.plays?clock(T.slowest):"-"}</b><span>SLOWEST SOLVE</span></div><div><b>${T.perfectPct}%</b><span>FOUND ALL 3</span></div><div><b>${T.avgCorrect}</b><span>AVG CHARACTERS FOUND (OF 3)</span></div><div><b>${T.playsPerPlayer}</b><span>PLAYS PER PLAYER</span></div><div><b>${T.days}</b><span>DAYS WITH PLAYS</span></div><div><b>${T.activeNow}</b><span>OUT EXPLORING NOW</span></div></div></div>
   <div class="card"><h2>Day by day</h2>${D.length?`<div class="cgrid">
-   <div><h3>Plays and players per day</h3>${chart(dl,[{name:"Plays",color:"#3f8d88",vals:D.map(d=>d.plays)},{name:"Different players",color:"#e0a93b",vals:D.map(d=>d.players)}])}</div>
+   <div><h3>Plays and players per day</h3>${chart(dl,[{name:"Plays",color:"#3f8d88",vals:D.map(d=>d.plays)},{name:"Different players",color:"#e0a93b",vals:D.map(d=>d.players)},{name:"Children",color:"#d98a8a",vals:D.map(d=>d.children)}])}</div>
    <div><h3>Time played per day (minutes)</h3>${chart(dl,[{name:"Minutes",color:"#d98a8a",vals:D.map(d=>mn(d.secs))}])}</div>
    <div><h3>Average solve time per day (minutes)</h3>${chart(dl,[{name:"Minutes",color:"#8a4f9e",vals:D.map(d=>mn(d.avgSecs))}],{kind:"line"})}</div>
    <div><h3>Found all 3 characters (% of plays)</h3>${chart(dl,[{name:"%",color:"#2e8b57",vals:D.map(d=>d.perfectPct)}],{kind:"line",max:100,fmt:v=>Math.round(v)+"%"})}</div></div>
-   <table style="margin-top:14px"><tr><th>DAY</th><th>PLAYS</th><th>PLAYERS</th><th>NEW PLAYERS</th><th>TOTAL TIME</th><th>AVG TIME</th><th>ALL 3 FOUND</th></tr>${D.slice().reverse().map(d=>`<tr><td>${esc(dlab(d.day))} <span class="small">${d.day}</span></td><td>${d.plays}</td><td>${d.players}</td><td>${d.newPlayers}</td><td>${hrs(d.secs)}</td><td>${clock(d.avgSecs)}</td><td>${d.perfectPct}%</td></tr>`).join("")}</table>`:none}</div>
+   <table style="margin-top:14px"><tr><th>DAY</th><th>PLAYS</th><th>PLAYERS</th><th>NEW PLAYERS</th><th>CHILDREN</th><th>TOTAL TIME</th><th>AVG TIME</th><th>ALL 3 FOUND</th></tr>${D.slice().reverse().map(d=>`<tr><td>${esc(dlab(d.day))} <span class="small">${d.day}</span></td><td>${d.plays}</td><td>${d.players}</td><td>${d.newPlayers}</td><td>${d.children}</td><td>${hrs(d.secs)}</td><td>${clock(d.avgSecs)}</td><td>${d.perfectPct}%</td></tr>`).join("")}</table>`:none}</div>
   <div class="card"><div class="cgrid"><div><h3>Busiest hours of the day</h3>${T.plays?chart(hl,[{name:"Plays",color:"#3f8d88",vals:hh}]):none}</div>
    <div><h3>Plays per case</h3>${T.plays?chart(CASES.map((c,i)=>roman(i+1)),[{name:"Plays",color:"#5fa8a3",vals:CASES.map((c,i)=>j.perCase[i+1].plays)}]):none}</div></div></div>
   <div class="card"><h2>Every case</h2><table><tr><th>CASE</th><th>PLAYED</th><th>AVG TIME</th><th>BEST</th><th>ALL 3 FOUND</th><th>AVG FOUND</th></tr>${CASES.map((c,i)=>{const p=j.perCase[i+1];return`<tr><td>${roman(i+1)}. ${esc(c.title)}</td><td>${p.plays}</td><td>${p.plays?clock(p.avg):"-"}</td><td>${p.plays?clock(p.best):"-"}</td><td>${p.perfect}</td><td>${p.plays?p.avgCorrect:"-"}</td></tr>`}).join("")}</table></div>
+  <div class="card"><h2>Players per game</h2>${T.plays?chart(["1","2","3","4","5","6"],[{name:"Games",color:"#e0a93b",vals:j.sizes}]):none}</div>
   <div class="card"><h2>Stamps given</h2><div class="book" style="justify-content:flex-start;gap:18px">${STAMPS.map((s,i)=>`<div class="center"><div style="width:64px;height:64px">${stampSVG(i)}</div><div class="small">${esc(s.name)}<br><b style="font-size:18px;color:var(--ink)">${j.stamps[i]}</b></div></div>`).join("")}</div>
   <p class="small">Characters found per play: 0 right ${j.dist[0]}, 1 right ${j.dist[1]}, 2 right ${j.dist[2]}, 3 right ${j.dist[3]}</p></div>
   <div class="card"><h2>Top players</h2>${j.topPlayers.length?`<table><tr><th>PLAYER</th><th>CASES</th><th>PLAYS</th><th>TIME</th></tr>${j.topPlayers.map(p=>`<tr><td>${esc(p.name)} <span class="small">${esc(fmtNo(p.playerNo))}</span></td><td>${p.cases}</td><td>${p.plays}</td><td>${clock(p.secs)}</td></tr>`).join("")}</table>`:'<p class="small">No plays yet.</p>'}</div>
-  <div class="card"><h2>Latest plays</h2>${j.recent.length?`<table><tr><th>WHEN</th><th>PLAYER</th><th>CASE</th><th>FOUND</th><th>TIME</th><th></th></tr>${j.recent.map(r=>`<tr><td>${new Date(r.ts).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</td><td>${esc(r.name)} <span class="small">${esc(fmtNo(r.playerNo))}</span></td><td>${roman(r.case)}</td><td>${r.correct}/3</td><td>${clock(r.secs)}</td><td><button class="btn alt sm" data-d="${r.id}">Remove</button></td></tr>`).join("")}</table>`:'<p class="small">No plays yet.</p>'}</div>
+  <div class="card"><h2>Latest plays</h2>${j.recent.length?`<table><tr><th>WHEN</th><th>PLAYER</th><th>TEAM</th><th>CASE</th><th>FOUND</th><th>TIME</th><th></th></tr>${j.recent.map(r=>`<tr><td>${new Date(r.ts).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</td><td>${esc(r.name)} <span class="small">${esc(fmtNo(r.playerNo))}</span></td><td>${r.team||1}</td><td>${roman(r.case)}</td><td>${r.correct}/3</td><td>${clock(r.secs)}</td><td><button class="btn alt sm" data-d="${r.id}">Remove</button></td></tr>`).join("")}</table>`:'<p class="small">No plays yet.</p>'}</div>
   <div class="card" style="border-color:#e5a29c"><h2>Reset</h2><p class="small">Clears every play, player and leaderboard, and starts player numbers again at SAF 0001. Use it after testing, before the real event. One backup copy stays on this tablet so it can be brought back.</p><button class="btn alt sm" id="rst" style="border-color:#c0645a;color:#a8433a">Reset all data...</button> ${j.hasBackup&&!T.plays&&!T.activeNow?'<button class="btn alt sm" id="rsb">Bring back the last reset</button>':""}</div>`);
   $("#bk").onclick=()=>{clearInterval(STIM);home()};$("#rf").onclick=()=>stats();
   clearInterval(STIM);STIM=setInterval(()=>{if(view==="staff"&&!document.activeElement.closest("#rst"))stats().catch(()=>{});else if(view!=="staff")clearInterval(STIM)},8000);
@@ -599,6 +642,68 @@ async function stats(){
     if(a===null){stats();return}
     try{const r=await post("/api/reset",{confirm:a.trim()},{"x-staff":STAFFPW});alert("All data cleared."+(r.backup?" A backup is kept on this tablet.":""));stats()}catch(e){alert(e.message);stats()}};
 }
+/* ======================= SCHOOL GROUPS ======================= */
+let G=null;   /* the list being typed in; kept if someone steps away */
+const freeCase=used=>{for(let n=1;n<=20;n++)if(!used.has(n))return n;return 0};
+const busyCases=()=>new Set(S.active.map(a=>a.case));
+function newDraft(){const used=busyCases(),rows=[];while(rows.length<12){const n=freeCase(used);if(!n)break;used.add(n);rows.push({name:"",case:n})}return{school:"",rows}}
+async function groupHome(err){
+  await pollState();view="group";if(!G)G=newDraft();
+  const busy=busyCases(),past=(S.groups||[]).filter(g=>g.endedAt);
+  show(`${hdr()}<div class="card"><h2>School group</h2><p class="small">Type each name and check the case number on their card. Empty rows are skipped. Everyone's clock starts together.</p>${err?`<div class="err">${esc(err)}</div>`:""}
+  <input class="name" id="sch" maxlength="60" placeholder="School name (optional)" value="${esc(G.school)}">
+  ${G.rows.map((r,i)=>`<div class="grow"><b>${i+1}</b><input class="name" data-n="${i}" maxlength="40" placeholder="Name" value="${esc(r.name)}" autocomplete="off"><select class="sel" data-c="${i}">${CASES.map((c,k)=>`<option value="${k+1}"${r.case===k+1?" selected":""}${busy.has(k+1)?" disabled":""}>${roman(k+1)}. ${esc(c.title)}</option>`).join("")}</select></div>`).join("")}
+  <p class="row">${G.rows.length<20?'<button class="btn alt sm" id="add">+ Add a row</button>':""}<button class="btn alt sm" id="clr">Clear the list</button></p>
+  <p class="row"><button class="btn go" id="nx">Everyone is ready</button><button class="btn alt" id="bk">Back</button></p></div>
+  ${past.length?`<div class="card"><h2>Earlier groups</h2>${past.map(g=>`<p class="row"><button class="btn alt sm" data-old="${g.id}">Show podium</button><span>${esc(g.school||"School group")} <span class="small">${esc(dlab(dayOf(g.startedAt)))}, ${new Date(g.startedAt).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}, ${g.members.length} detective${g.members.length>1?"s":""}</span></span></p>`).join("")}</div>`:""}`);
+  $("#sch").oninput=e=>G.school=e.target.value;
+  document.querySelectorAll("[data-n]").forEach(e=>e.oninput=()=>G.rows[+e.dataset.n].name=e.value);
+  document.querySelectorAll("[data-c]").forEach(e=>{e.onchange=()=>G.rows[+e.dataset.c].case=+e.value;G.rows[+e.dataset.c].case=+e.value});
+  if($("#add"))$("#add").onclick=()=>{const used=new Set([...busy,...G.rows.map(r=>r.case)]);G.rows.push({name:"",case:freeCase(used)||1});const y=window.scrollY;groupHome().then(()=>window.scrollTo(0,y))};
+  $("#clr").onclick=()=>{if(confirm("Clear all the names?")){G=null;groupHome()}};
+  $("#bk").onclick=home;$("#nx").onclick=groupReady;
+  document.querySelectorAll("[data-old]").forEach(b=>b.onclick=()=>podium(+b.dataset.old));
+}
+function groupReady(){
+  const list=G.rows.filter(r=>r.name.trim());
+  if(!list.length)return groupHome("Please type at least one name.");
+  const twice=list.find((m,i)=>list.findIndex(x=>x.case===m.case)!==i);if(twice)return groupHome("Case "+roman(twice.case)+" is given to two detectives. Change one of them.");
+  view="gready";
+  show(`${hdr()}<div class="card center"><h2>${list.length} detective${list.length>1?"s":""} ready?</h2><p>Hand out the character cards.<br>Every clock starts when you press <b>Go</b>.</p><table style="text-align:left">${list.map(r=>`<tr><td><b>${esc(r.name.trim())}</b></td><td>${roman(r.case)}. ${esc(CASES[r.case-1].title)}</td></tr>`).join("")}</table>
+  <p><button class="btn go" id="go">GO!</button></p><p><button class="btn alt" id="bk">Change the list</button></p></div>`);
+  $("#bk").onclick=()=>groupHome();
+  $("#go").onclick=async()=>{$("#go").disabled=true;try{const g=await post("/api/group/start",{school:G.school,members:list});G=null;await pollState();groupRun(g.id)}catch(e){groupHome(e.message)}};
+}
+async function groupRun(id){
+  await pollState();let j;try{j=await api("/api/group/get?id="+id)}catch(e){return home()}
+  view="grun";const g=j.group,M=j.members.filter(m=>m.active||m.record),out=M.filter(m=>m.active&&!m.active.stoppedAt).length,toCheck=M.filter(m=>m.active&&m.active.stoppedAt).length,done=M.filter(m=>m.record).length;
+  const row=m=>{const a=m.active,r=m.record;
+    return`<div class="gm${r?" ok":""}"><div><b>${esc(m.name)}</b> <span class="small">${esc(fmtNo(m.playerNo))} - case ${roman(m.case)}</span></div>
+    ${r?`<span>${r.correct}/3 found</span><span class="t">${clock(r.secs)}</span>`:`<span class="t" data-since="${a.startedAt}" data-stop="${a.stoppedAt||0}">${clock(Math.floor(((a.stoppedAt||now())-a.startedAt)/1000))}</span>${a.stoppedAt?`<button class="btn sm" data-chk="${m.id}">Pick characters</button>`:`<button class="btn sm" data-stop-id="${m.id}">Back!</button>`}<button class="btn alt sm" data-x="${m.id}">Remove</button>`}</div>`};
+  show(`${hdr()}<div class="card"><h2>${esc(g.school||"School group")}</h2><p>${out?`<b>${out}</b> still out`:"Everyone is back"} - <b>${toCheck}</b> waiting to pick - <b>${done}</b> done</p><p class="small">Press <b>Back!</b> the moment a detective returns. That stops their clock, so you can pick the characters afterwards.</p>${M.map(row).join("")}
+  <p class="row"><button class="btn go" id="pod" style="font-size:24px;padding:16px 30px"${done?"":" disabled"}>Show the podium!</button><button class="btn alt" id="bk">Back to the desk</button><button class="btn alt sm" id="end">Cancel the group</button></p></div>`);
+  if(done)$("#end").remove();
+  else $("#end").onclick=async()=>{if(confirm("Cancel this group? Their times will not be saved.")){await post("/api/group/end",{id});await pollState();home()}};
+  $("#bk").onclick=home;
+  document.querySelectorAll("[data-stop-id]").forEach(b=>b.onclick=async()=>{b.disabled=true;try{await post("/api/stop",{id:+b.dataset.stopId});const y=window.scrollY;await groupRun(id);window.scrollTo(0,y)}catch(e){alert(e.message)}});
+  document.querySelectorAll("[data-chk]").forEach(b=>b.onclick=()=>pick(M.find(m=>m.id===+b.dataset.chk).active));
+  document.querySelectorAll("[data-x]").forEach(b=>b.onclick=async()=>{const m=M.find(x=>x.id===+b.dataset.x);if(confirm("Remove "+m.name+" from this group? Their time will not be saved.")){await post("/api/cancel",{id:m.id});groupRun(id)}});
+  $("#pod").onclick=async()=>{const left=out+toCheck;if(left&&!confirm(left+" detective"+(left>1?"s have":" has")+" not finished. Their games will not be saved. Show the podium anyway?"))return;await post("/api/group/end",{id});await pollState();podium(id)};
+}
+async function podium(id){
+  let j;try{j=await api("/api/group/get?id="+id)}catch(e){return home()}
+  view="podium";const R=j.members.filter(m=>m.record).map(m=>m.record).sort(rank),top=R.slice(0,3);
+  const look=[{h:"190px",ch:"170px",c:"#e0a93b",d:"2.8s"},{h:"135px",ch:"140px",c:"#5fa8a3",d:"1.6s"},{h:"100px",ch:"125px",c:"#d98a8a",d:".4s"}];
+  const step=i=>{const r=top[i];if(!r)return'<div class="pod"></div>';const v=look[i],cast=CASES[r.case-1].chars;
+    return`<div class="pod" style="--h:${v.h};--ch:${v.ch};--c:${v.c};--d:${v.d}"><div class="who">${medal(i)} ${esc(r.name)}</div><div class="cast">${cast.map(n=>`<img src="${CH_IMG[n]}" alt="${esc(n)}">`).join("")}</div><div class="block"><b>${i+1}</b><span>${clock(r.secs)}</span><span>${r.correct}/3 found</span></div></div>`};
+  const rest=R.slice(3),cols=["#e0a93b","#5fa8a3","#d98a8a","#8a4f9e","#2e8b57"];
+  const confetti=()=>`<div class="confetti" aria-hidden="true">${Array.from({length:70},(_,i)=>`<i style="left:${(i*37)%100}%;background:${cols[i%5]};animation-delay:${(3.6+(i%23)*.09).toFixed(2)}s"></i>`).join("")}</div>`;
+  show(`${hdr()}<div class="card center"><h2 style="font-size:34px">${esc(j.group.school||"Our top detectives")}</h2><div class="podium">${step(1)}${step(0)}${step(2)}</div>
+  ${rest.length?`<p class="msg">Great detective work too!</p><div class="chips" style="justify-content:center">${rest.map(r=>`<span class="chip">${esc(r.name)} - ${r.correct}/3 - ${clock(r.secs)}</span>`).join("")}</div>`:""}</div>
+  <p class="center"><button class="btn" id="rp">Play it again</button> <button class="btn alt" id="ng">New school group</button> <button class="btn alt" id="bk">Back to the desk</button></p>${confetti()}`);
+  $("#rp").onclick=()=>podium(id);$("#ng").onclick=()=>{G=null;groupHome()};$("#bk").onclick=home;
+}
+
 /* ======================= BIG SCREEN ======================= */
 let slide=0,slideAt=0;
 let idleSince=Date.now(),popI=0,DESK=false;
