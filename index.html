@@ -626,15 +626,29 @@ const dlab=d=>{const x=new Date(d+"T12:00:00");return x.toLocaleDateString([],{d
 /* tiny SVG charts: series=[{name,color,vals[]}], kind bar|line */
 function chart(labels,series,o){
   o=o||{};const W=640,H=200,L=40,R=10,T=14,B=34,pw=W-L-R,ph=H-T-B,n=labels.length;
-  const mx=Math.max(o.max||0,1,...series.flatMap(s=>s.vals)),nice=(()=>{const p=Math.pow(10,Math.floor(Math.log10(mx))),f=mx/p;return(f<=1?1:f<=2?2:f<=5?5:10)*p})();
+  const mx=Math.max(o.max||0,1,...series.flatMap(s=>s.vals)),nice=(()=>{const p=Math.pow(10,Math.floor(Math.log10(mx))),f=mx/p;return Math.ceil((f<=1?1:f<=2?2:f<=5?5:10)*p/4)*4})();
   const fmt=o.fmt||(v=>String(Math.round(v*10)/10));let g="";
   for(let k=0;k<=4;k++){const y=T+ph-ph*k/4;g+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="#e1d5bf"/><text x="${L-6}" y="${y+4}" text-anchor="end" font-size="11" fill="#9a8470">${fmt(nice*k/4)}</text>`}
-  const step=Math.max(1,Math.ceil(n/12)),slot=pw/Math.max(n,1);
+  const step=o.all?1:Math.max(1,Math.ceil(n/12)),slot=pw/Math.max(n,1);
   labels.forEach((l,i)=>{if(i%step===0)g+=`<text x="${L+slot*(i+.5)}" y="${H-12}" text-anchor="middle" font-size="11" fill="#9a8470">${esc(l)}</text>`});
   if(o.kind==="line"){series.forEach(s=>{const pts=s.vals.map((v,i)=>[L+slot*(i+.5),T+ph-ph*v/nice]);g+=`<polyline fill="none" stroke="${s.color}" stroke-width="3" stroke-linejoin="round" points="${pts.map(p=>p.join(",")).join(" ")}"/>`+pts.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="${s.color}"><title>${esc(labels[i])}: ${fmt(s.vals[i])}</title></circle>`).join("")})}
-  else{const m=series.length,bw=Math.min(46,slot*.8/m);series.forEach((s,si)=>s.vals.forEach((v,i)=>{const h=ph*v/nice,x=L+slot*(i+.5)-bw*m/2+bw*si;g+=`<rect x="${x}" y="${T+ph-h}" width="${bw-2}" height="${Math.max(h,v?1:0)}" rx="3" fill="${s.color}"><title>${esc(labels[i])}: ${fmt(v)}</title></rect>`+(v&&n<=14&&m<=3?`<text x="${x+bw/2-1}" y="${T+ph-h-4}" text-anchor="middle" font-size="11" fill="#6b5444">${fmt(v)}</text>`:"")}))}
+  else{const m=series.length,bw=Math.min(46,slot*.8/m);series.forEach((s,si)=>s.vals.forEach((v,i)=>{const h=ph*v/nice,x=L+slot*(i+.5)-bw*m/2+bw*si;g+=`<rect x="${x}" y="${T+ph-h}" width="${bw-2}" height="${Math.max(h,v?1:0)}" rx="3" fill="${s.color}"><title>${esc(labels[i])}: ${fmt(v)}</title></rect>`+(v&&(n<=14||o.all)&&m<=3?`<text x="${x+bw/2-1}" y="${T+ph-h-4}" text-anchor="middle" font-size="11" fill="#6b5444">${fmt(v)}</text>`:"")}))}
   const lg=series.length>1?`<div class="lg">${series.map(s=>`<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join("")}</div>`:"";
   return`<svg viewBox="0 0 ${W} ${H}" class="ch2" role="img">${g}</svg>${lg}`;
+}
+/* extra graphs. Hours, durations, cases and characters come from logged walk-in games only: school children's games are not recorded one by one */
+function more(U){
+  const W=load().records.filter(r=>!r.group),tally=(n,f)=>{const a=Array(n).fill(0);W.forEach(r=>{const i=f(r);a[i]++});return a},one=(name,color,vals)=>[{name,color,vals}];
+  const hours=tally(24,r=>new Date(r.ts).getHours()),from=Math.max(0,hours.findIndex(v=>v)),to=23-Math.max(0,[...hours].reverse().findIndex(v=>v));
+  const span=hours.slice(from,to+1),hl=span.map((v,i)=>((from+i)%12||12)+(from+i<12?"am":"pm"));
+  let total=0;const running=U.daily.map(d=>total+=d.walk+d.school);
+  return[
+    ["Total so far","Running total of times played, day by day.",chart(U.daily.map(d=>dlab(d.day)),one("Times played","#3f8d88",running),{kind:"line"})],
+    ["Busiest hours","Walk-in games by the hour they finished. Useful for planning volunteers.",chart(hl,one("Games","#e0a93b",span))],
+    ["How long a game takes","Walk-in games by minutes taken.",chart(["<2","2-4","4-6","6-8","8-10","10+"],one("Games","#d98a8a",tally(6,r=>Math.min(5,Math.floor(r.secs/120)))))],
+    ["Characters found","How many of the 3 each walk-in game got right. Shows how hard the hunt is.",chart(["0","1","2","3"],one("Games","#2e8b57",tally(4,r=>r.correct)))],
+    ["Most played cases","Walk-in games per case. A low bar may be a case card that is being missed.",chart(CASES.map((c,i)=>roman(i+1)),one("Games","#5fa8a3",tally(20,r=>r.case-1)),{all:true})],
+    ["Children per school","Headcount for each school.",U.schools.length?chart(U.schools.map(s=>s.name),one("Children","#8a4f9e",U.schools.map(s=>s.n))):'<p class="small">No schools yet.</p>']];
 }
 async function stats(){
   const j=await api("/api/stats",{headers:{"x-staff":STAFFPW}}),U=j.sum,T=j.totals;view="staff";
@@ -648,6 +662,7 @@ async function stats(){
   <div class="card"><h2>Day by day</h2>${D.length?`<div class="cgrid"><div><h3>Times played per day</h3>${chart(dl,three(D.map(d=>d.walk),D.map(d=>d.school),D.map(d=>d.walk+d.school)))}</div>
    <div><h3>Time played per day (minutes)</h3>${chart(dl,three(D.map(d=>mn(d.walkSecs)),D.map(d=>mn(d.schoolSecs)),D.map(d=>mn(d.walkSecs+d.schoolSecs))))}</div></div>
    <table style="margin-top:14px"><tr><th>DAY</th><th>WALK-IN GAMES</th><th>SCHOOL CHILDREN</th><th>TIMES PLAYED</th><th>WALK-IN TIME</th><th>SCHOOL TIME</th><th>TOTAL TIME</th></tr>${D.slice().reverse().map(d=>`<tr><td>${esc(dlab(d.day))}</td><td>${d.walk}</td><td>${d.school}</td><td><b>${d.walk+d.school}</b></td><td>${hrs(d.walkSecs)}</td><td>${hrs(d.schoolSecs)}</td><td>${hrs(d.walkSecs+d.schoolSecs)}</td></tr>`).join("")}</table>`:none}</div>
+  <div class="card"><h2>More graphs</h2>${U.plays?`<div class="cgrid">${more(U).map(g=>`<div><h3>${g[0]}</h3><p class="small" style="margin:0 0 4px">${g[1]}</p>${g[2]}</div>`).join("")}</div>`:none}</div>
   <div class="card"><h2>Stamps given</h2><div class="book" style="justify-content:space-around;gap:18px">${STAMPS.map((s,i)=>`<div class="center"><div style="width:84px;height:84px;margin:0 auto">${stampSVG(i)}</div><div class="small">${esc(s.name)}<br><b style="font-size:24px;color:var(--ink)">${j.stamps[i]}</b></div></div>`).join("")}</div></div>
   <div class="card" id="vis"><h2>School visits</h2>${U.entries.length?`<table><tr><th>DATE</th><th>SCHOOL</th><th>CHILDREN</th><th></th></tr>${U.entries.map((e,i)=>`<tr${e.skip?' style="opacity:.55"':""}><td>${esc(dlab(dayOf(e.ts)))}</td><td>${esc(e.school||"(no name)")}${e.skip?' <span class="small">not counted</span>':""}</td><td>${e.n}</td><td class="r"><button class="btn alt sm" data-rn="${i}">Rename</button> <button class="btn alt sm" data-sk="${i}">${e.skip?"Count it":"Don't count"}</button></td></tr>`).join("")}</table>`:'<p class="small">No school visits yet.</p>'}
   <p class="small">Add a visit that was not run on this desk:</p><div class="addv"><input class="name" id="vs" maxlength="60" placeholder="School name"><input class="name" id="vn" inputmode="numeric" maxlength="3" placeholder="Children"><input class="name" id="vd" type="date" value="${dayOf(Date.now())}"><button class="btn sm" id="va">Add</button></div></div>
