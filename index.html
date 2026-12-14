@@ -89,7 +89,7 @@ input.name:focus{outline:3px solid #9fd0cc;border-color:var(--teal)}
 .chip.on{background:var(--teal2);border-color:var(--teal2);color:#fff}
 table{width:100%;border-collapse:collapse;font-size:17px}td,.ac .n,.pno~p,.title,.msg,h2{overflow-wrap:anywhere}th{text-align:left;font-size:13px;color:var(--ink2);letter-spacing:1px;padding:6px 8px;border-bottom:2px solid var(--line)}td{padding:8px;border-bottom:1px solid var(--line)}
 tr.me td{background:#e6f4f2;font-weight:700}td.r{text-align:right}.medal{font-weight:700;font-size:20px}
-.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.stat div{background:#fff;border:2px solid var(--line);border-radius:12px;padding:12px}.stat b{display:block;font-size:30px}.stat span{font-size:13px;color:var(--ink2);letter-spacing:1px}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.stat div{background:#fff;border:2px solid var(--line);border-radius:12px;padding:12px}.stat b{display:block;font-size:30px}.stat.big{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}.stat.big b{font-size:44px}.stat span{font-size:13px;color:var(--ink2);letter-spacing:1px}
 .bar{display:flex;align-items:flex-end;gap:3px;height:110px}.bar i{flex:1;background:var(--teal);border-radius:3px 3px 0 0;min-height:2px;position:relative}.bar i:hover:after{content:attr(data-t);position:absolute;top:-22px;left:0;font-size:12px;background:#fff;padding:1px 4px;border:1px solid var(--line);white-space:nowrap}
 .hb{display:flex;gap:3px;font-size:10px;color:var(--ink2)}.hb span{flex:1;text-align:center}
 .cgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:18px}.cgrid h3{font-size:16px;margin:4px 0 2px}.ch2{width:100%;height:auto;display:block}.lg{display:flex;gap:14px;font-size:13px;color:var(--ink2)}.lg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
@@ -141,21 +141,23 @@ const STAMPS=[
  {name:"Nature Spotter",ink:"#2e8b57",bg:"#d8efe0"},{name:"Foodie Detective",ink:"#c5522f",bg:"#f9dfd5"},{name:"Speedy Sailor",ink:"#1f7a8c",bg:"#d5ecf0"}];
 const CATWORD={food:"Goan food",nature:"wildlife",culture:"Goan culture"};
 /* decide the stamp and the reason (reason code is stored in the QR so the phone page can explain it too) */
-function chooseStamp(caseNum,correct,secs,doneCases){
+function chooseStamp(caseNum,correct,secs,doneCases,given){
   const distinct=new Set(doneCases.concat([caseNum])).size,c=cat(caseNum);
   const firstCat=!doneCases.some(x=>cat(x)===c);
   if(distinct>=3)return{k:3,r:"crusher",m:distinct};
-  if(correct===3&&secs<180)return{k:6,r:"speedy",m:distinct};
-  if(firstCat&&correct>=1)return{k:CATSTAMP[c],r:"first",m:distinct};
-  if(correct===3)return{k:0,r:"sharp",m:distinct};
-  if(correct>=1)return{k:CATSTAMP[c],r:"cat",m:distinct};
-  return{k:1,r:"try",m:distinct};
+  const fit=[];
+  if(correct===3&&secs<240)fit.push({k:6,r:"speedy"});
+  if(correct===3)fit.push({k:0,r:"sharp"});
+  if(correct>=1)fit.push({k:CATSTAMP[c],r:firstCat?"first":"cat"});
+  fit.push({k:1,r:"try"});
+  const count=x=>(given&&given[x.k])||0,best=fit.reduce((a,b)=>count(b)<count(a)?b:a);
+  return{k:best.k,r:best.r,m:distinct};
 }
 function whyText(d){
   const c=CASES[d.c-1],t='"'+c.title+'"',w=CATWORD[cat(d.c)];
   switch(d.r){
    case"crusher":return`CASE CRUSHER: you have now solved ${d.m} different cases. Solving 3 or more earns this stamp, because detectives like you light the way for everyone else!`;
-   case"speedy":return`SPEEDY SAILOR: you found all 3 characters in under 3 minutes (${longTime(d.t)})! Fast as a fishing boat in a good wind.`;
+   case"speedy":return`SPEEDY SAILOR: you found all 3 characters in under 4 minutes (${longTime(d.t)})! Fast as a fishing boat in a good wind.`;
    case"first":return`${STAMPS[d.k].name.toUpperCase()}: this was your first ${w} mystery. You solved ${t}, so you earn the ${STAMPS[d.k].name} stamp!`;
    case"sharp":return`SHARP EYES: you picked all 3 characters correctly. Eagle eyes, little detective!`;
    case"cat":return`${STAMPS[d.k].name.toUpperCase()}: you solved another ${w} mystery, ${t}. You clearly love ${w}!`;
@@ -318,6 +320,28 @@ function addKnownVisit(){const flag=KEY+"-gaet";try{if(localStorage.getItem(flag
   if(!db.records.some(r=>dayOf(r.ts)<=day))return;
   if(!db.visits.some(v=>/gaet/i.test(v.school)&&dayOf(v.ts)===day)&&!db.records.some(r=>/gaet/i.test(r.school||""))){const ts=new Date(day+"T12:00:00").getTime();db.visits.push({id:db.seq++,school:"GAET",n:24,ts,finishers:[],endedAt:ts});save(db)}
   localStorage.setItem(flag,"1")}catch(e){}}
+/* what the organisers report. Schools known so far are matched by name; DAY1 is what was played on the first day but never logged */
+const KNOWN=[["Ideal",/ideal/i],["GAET",/gaet|geat/i],["ORA",/\bora\b/i]],SCHOOL_SECS=24*60,DAY1={plays:12,secs:60*60};
+const knownName=s=>{const k=KNOWN.find(x=>x[1].test(s||""));return k?k[0]:""};
+function schoolEntries(db){const old={};for(const r of db.records)if(r.group){const e=old[r.group]||(old[r.group]={type:"g",id:r.group,school:r.school||"",n:0,ts:r.ts,skip:!!r.skip,secs:0});e.n++;e.secs=Math.max(e.secs,r.secs)}
+  return Object.values(old).concat(db.visits.map(v=>({type:"v",id:v.id,school:v.school,n:v.n,ts:v.ts,skip:!!v.skip,secs:Math.max(0,...v.finishers.map(f=>f.secs))}))).sort((a,b)=>a.ts-b.ts)}
+/* one-off tidy of the first two days: practice entries are set aside (not deleted) so only real schools are counted */
+function tidySchools(){const flag=KEY+"-schools";try{if(localStorage.getItem(flag))return;const db=load();if(!db.records.length&&!db.visits.length)return;const early=ts=>dayOf(ts)<="2026-12-14";
+  for(const v of db.visits)if(early(v.ts)&&!knownName(v.school))v.skip=true;
+  for(const r of db.records)if(r.group&&early(r.ts)&&!knownName(r.school))r.skip=true;
+  if(db.records.some(r=>r.group&&!r.skip&&knownName(r.school)==="GAET"))for(const v of db.visits)if(v.school==="GAET"&&v.n===24&&!v.finishers.length)v.skip=true;
+  save(db);localStorage.setItem(flag,"1")}catch(e){}}
+function summary(db){
+  const walk=db.records.filter(r=>!r.group),entries=schoolEntries(db),counted=entries.filter(e=>!e.skip),days={};
+  const at=d=>days[d]||(days[d]={day:d,walk:0,school:0,walkSecs:0,schoolSecs:0});
+  const who={};for(const r of walk){who[r.playerNo]=Math.max(who[r.playerNo]||0,r.team||1);const x=at(dayOf(r.ts));x.walk++;x.walkSecs+=r.secs}
+  const first=Object.keys(days).sort()[0];if(first){days[first].walk+=DAY1.plays;days[first].walkSecs+=DAY1.secs}
+  const schools={};for(const e of counted){const name=knownName(e.school)||e.school.trim()||"Unnamed school",key=name.toLowerCase(),x=at(dayOf(e.ts));x.school+=e.n;
+    const s=schools[key];if(s){s.n+=e.n}else{const secs=knownName(e.school)?SCHOOL_SECS:(e.secs||SCHOOL_SECS);schools[key]={name,n:e.n,secs};x.schoolSecs+=secs}}
+  const list=Object.values(schools),add=(l,k)=>l.reduce((s,x)=>s+x[k],0),daily=Object.keys(days).sort().map(d=>days[d]);
+  const walkPlays=add(daily,"walk"),kids=add(list,"n"),walkSecs=add(daily,"walkSecs"),schoolSecs=add(list,"secs");
+  return{plays:walkPlays+kids,walkPlays,kids,players:Object.values(who).reduce((s,x)=>s+x,0)+(first?DAY1.plays:0)+kids,walkSecs,schoolSecs,secs:walkSecs+schoolSecs,schools:list,entries,daily,first}
+}
 function statsData(db){
   const R=db.records,n=R.length,secs=sum(R,r=>r.secs),players=new Set(R.map(r=>r.playerNo)).size,perCase={};
   const sizes=[1,2,3,4,5,6].map(t=>R.filter(r=>(r.team||1)===t).length);
@@ -333,7 +357,7 @@ function statsData(db){
 const cell=v=>{v=String(v==null?"":v).replace(/^([=+\-@])/,"'$1");return/[",\t\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
 function dataRows(){const db=load(),hm=ts=>ts?new Date(ts).toLocaleTimeString("en-GB"):"";
   return[["Player number","Name","Number of players","School group","School","Date","Started","Finished","Case no","Case","Seconds","Time","Characters found (of 3)","Characters found","Characters picked","Characters on the case","Stamp","Play id"]].concat(db.records.map(r=>{const c=CASES[r.case-1],p=r.picked||[];
-    return[fmtNo(r.playerNo),r.name,r.team||"",r.group?"Yes":"",r.school||"",dayOf(r.ts),hm(r.startedAt),hm(r.ts),r.case,c.title,r.secs,clock(r.secs),r.correct,p.filter(x=>c.chars.includes(x)).join("; "),p.join("; "),c.chars.join("; "),STAMPS[r.stamp].name,r.id]}),db.visits.map(v=>["SCHOOL",v.finishers.map((f,i)=>["1st","2nd","3rd"][i]+" "+f.name).join("; "),v.n,"Yes",v.school,dayOf(v.ts),hm(v.ts),"","","","","","","","","","",v.id]))}
+    return[fmtNo(r.playerNo),r.name,r.team||"",r.group?(r.skip?"Not counted":"Yes"):"",r.school||"",dayOf(r.ts),hm(r.startedAt),hm(r.ts),r.case,c.title,r.secs,clock(r.secs),r.correct,p.filter(x=>c.chars.includes(x)).join("; "),p.join("; "),c.chars.join("; "),STAMPS[r.stamp].name,r.id]}),db.visits.map(v=>["SCHOOL",v.finishers.map((f,i)=>["1st","2nd","3rd"][i]+" "+f.name).join("; "),v.n,v.skip?"Not counted":"Yes",v.school,dayOf(v.ts),hm(v.ts),"","","","","","","","","","",v.id]),(u=>u.first?[["ADDED","Walk-ins not logged on the first day",DAY1.plays,"","",u.first,"","","","",DAY1.secs,clock(DAY1.secs),"","","","","",""]]:[])(summary(db)))}
 const csvText=()=>"﻿"+dataRows().map(r=>r.map(cell).join(",")).join("\r\n");
 const tsvText=()=>dataRows().map(r=>r.map(v=>cell(String(v).replace(/[\t\n]/g," "))).join("\t")).join("\n");
 /* tablets get the share sheet (Files, Mail, AirDrop); computers get a normal download */
@@ -345,7 +369,7 @@ async function giveFile(name,text,type){
 async function isStaff(pw){const h=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(pw||""));return[...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,"0")).join("")===PWHASH}
 async function api(path,o){
   const u=new URL(path,"http://local"),p=u.pathname,b=o&&o.body?JSON.parse(o.body):{},staff=()=>isStaff(o&&o.headers&&o.headers["x-staff"]);
-  if(p.startsWith("/api/stats")||p==="/api/delete"||p==="/api/reset"||p==="/api/restore"){if(!await staff())fail("Wrong password",401)}
+  if(p.startsWith("/api/school")||p.startsWith("/api/stats")||p==="/api/delete"||p==="/api/reset"||p==="/api/restore"){if(!await staff())fail("Wrong password",401)}
   const db=load();
   if(p==="/api/visit/add"){const n=Math.floor(+b.n),school=clean(b.school,60);if(!(n>=1&&n<=200))fail("Type how many children are playing (1 to 200).");
     const ts=/^\d{4}-\d\d-\d\d$/.test(b.day||"")&&b.day!==dayOf(Date.now())?new Date(b.day+"T12:00:00").getTime():Date.now();
@@ -372,7 +396,9 @@ async function api(path,o){
     const rec={id:s.id,playerNo:s.playerNo,name:s.name,case:s.case,secs:Math.max(1,Math.round(((s.stoppedAt||Date.now())-s.startedAt)/1000)),correct:Math.min(3,Math.max(0,b.correct|0)),picked:(b.picked||[]).filter(x=>ALL.includes(x)).slice(0,3),startedAt:s.startedAt,team:s.team||1,group:s.group||0,school:s.school||"",stamp:Math.min(6,Math.max(0,b.stamp|0)),ts:Date.now()};
     rec.variant=db.records.filter(r=>r.case===s.case).length%3;db.records.push(rec);db.active=db.active.filter(a=>a.id!==s.id);save(db);
     const same=db.records.filter(r=>r.case===s.case).sort(rank);return{record:rec,place:same.findIndex(r=>r.id===rec.id)+1,of:same.length}}
-  if(p==="/api/stats")return Object.assign(statsData(db),{hasBackup:!!localStorage.getItem(KEY+"-backup")});
+  if(p==="/api/stats")return Object.assign(statsData(db),{sum:summary(db),hasBackup:!!localStorage.getItem(KEY+"-backup")});
+  if(p==="/api/school/edit"){const set=x=>{if(b.name!=null)x.school=clean(b.name,60);x.skip=!!b.skip};
+    if(b.type==="v")db.visits.filter(v=>v.id===+b.id).forEach(set);else db.records.filter(r=>r.group===+b.id).forEach(set);save(db);return{ok:true}}
   if(p==="/api/delete"){db.records=db.records.filter(r=>r.id!==+b.id);save(db);return{ok:true}}
   if(p==="/api/reset"){if(b.confirm!=="RESET")fail("Type RESET to confirm.");const had=db.records.length||db.active.length||db.visits.length;if(had)localStorage.setItem(KEY+"-backup",JSON.stringify(db));save(fresh());return{ok:true,backup:!!had}}
   if(p==="/api/restore"){const raw=localStorage.getItem(KEY+"-backup");if(!raw)fail("There is no backup to bring back.");
@@ -557,7 +583,7 @@ function pick(s){
     $("#mid").innerHTML=`<span class="msg">${esc(msg)}</span>`;$("#chk").disabled=true;
     if(!pass){$("#chk").outerHTML='<button class="btn" id="again">Try again</button>';$("#again").onclick=()=>pick(s);return}
     try{
-      const hist=(await api("/api/player/"+s.playerNo)).map(r=>r.case),st=chooseStamp(s.case,correct,secs,hist);
+      const hist=(await api("/api/player/"+s.playerNo)).map(r=>r.case),given=load().records.reduce((a,x)=>{a[x.stamp]=(a[x.stamp]||0)+1;return a},{}),st=chooseStamp(s.case,correct,secs,hist,given);
       const r=await post("/api/finish",{id:s.id,correct,stamp:st.k,picked:sel.map(i=>tiles[i])});
       $("#chk").outerHTML='<button class="btn go" id="end" style="font-size:26px">See the ending!</button>';
       $("#end").onclick=()=>ending(r,st,hist);
@@ -606,45 +632,36 @@ function chart(labels,series,o){
   const step=Math.max(1,Math.ceil(n/12)),slot=pw/Math.max(n,1);
   labels.forEach((l,i)=>{if(i%step===0)g+=`<text x="${L+slot*(i+.5)}" y="${H-12}" text-anchor="middle" font-size="11" fill="#9a8470">${esc(l)}</text>`});
   if(o.kind==="line"){series.forEach(s=>{const pts=s.vals.map((v,i)=>[L+slot*(i+.5),T+ph-ph*v/nice]);g+=`<polyline fill="none" stroke="${s.color}" stroke-width="3" stroke-linejoin="round" points="${pts.map(p=>p.join(",")).join(" ")}"/>`+pts.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="${s.color}"><title>${esc(labels[i])}: ${fmt(s.vals[i])}</title></circle>`).join("")})}
-  else{const m=series.length,bw=Math.min(46,slot*.8/m);series.forEach((s,si)=>s.vals.forEach((v,i)=>{const h=ph*v/nice,x=L+slot*(i+.5)-bw*m/2+bw*si;g+=`<rect x="${x}" y="${T+ph-h}" width="${bw-2}" height="${Math.max(h,v?1:0)}" rx="3" fill="${s.color}"><title>${esc(labels[i])}: ${fmt(v)}</title></rect>`+(v&&n<=14&&m===1?`<text x="${x+bw/2-1}" y="${T+ph-h-4}" text-anchor="middle" font-size="11" fill="#6b5444">${fmt(v)}</text>`:"")}))}
+  else{const m=series.length,bw=Math.min(46,slot*.8/m);series.forEach((s,si)=>s.vals.forEach((v,i)=>{const h=ph*v/nice,x=L+slot*(i+.5)-bw*m/2+bw*si;g+=`<rect x="${x}" y="${T+ph-h}" width="${bw-2}" height="${Math.max(h,v?1:0)}" rx="3" fill="${s.color}"><title>${esc(labels[i])}: ${fmt(v)}</title></rect>`+(v&&n<=14&&m<=3?`<text x="${x+bw/2-1}" y="${T+ph-h-4}" text-anchor="middle" font-size="11" fill="#6b5444">${fmt(v)}</text>`:"")}))}
   const lg=series.length>1?`<div class="lg">${series.map(s=>`<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join("")}</div>`:"";
   return`<svg viewBox="0 0 ${W} ${H}" class="ch2" role="img">${g}</svg>${lg}`;
 }
 async function stats(){
-  const j=await api("/api/stats",{headers:{"x-staff":STAFFPW}}),T=j.totals;view="staff";
-  const D=j.daily,dl=D.map(d=>dlab(d.day)),mn=v=>Math.round(v/6)/10;
-  const hrsLab=j.hours.map((v,h)=>h+"h"),firstH=Math.max(0,j.hours.findIndex(v=>v>0)),lastH=Math.min(23,23-[...j.hours].reverse().findIndex(v=>v>0));
-  const hh=T.plays?j.hours.slice(firstH,lastH+1):[],hl=T.plays?hrsLab.slice(firstH,lastH+1):[];
-  const sy=window.scrollY;
+  const j=await api("/api/stats",{headers:{"x-staff":STAFFPW}}),U=j.sum,T=j.totals;view="staff";
+  const D=U.daily,dl=D.map(d=>dlab(d.day)),mn=v=>Math.round(v/60),sy=window.scrollY;
   const none='<p class="small">Charts will appear as soon as the first detective finishes a case.</p>';
+  const tile=(v,label,sub)=>`<div><b>${v}</b><span>${label}</span>${sub?`<div class="small" style="border:0;padding:4px 0 0">${sub}</div>`:""}</div>`;
+  const three=(a,b,c)=>[{name:"Walk-ins",color:"#3f8d88",vals:a},{name:"Schools",color:"#e0a93b",vals:b},{name:"Both",color:"#d98a8a",vals:c}];
   show(`${hdr()}<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Event stats</h2><div class="row"><button class="btn sm" id="rf">Refresh</button><button class="btn sm" id="csv">Download all data</button><button class="btn alt sm" id="cpy">Copy for Sheets</button><button class="btn alt sm" id="bk">Back</button></div></div>
-  <p class="small">Updates by itself every few seconds. <b>Download all data</b> gives one row per play and one per school visit, ready for Excel or Google Sheets.</p>
-  <div class="stat" style="margin-top:12px"><div><b>${T.plays}</b><span>TIMES PLAYED</span></div><div><b>${T.players}</b><span>DIFFERENT PLAYERS</span></div><div><b>${T.children}</b><span>CHILDREN, ALL DAYS</span></div><div><b>${T.avgTeam}</b><span>AVG PLAYERS PER GAME</span></div><div><b>${T.schoolGroups}</b><span>SCHOOL GROUPS</span></div><div><b>${hrs(T.totalSecs)}</b><span>TOTAL TIME PLAYED</span></div><div><b>${clock(T.avgSecs)}</b><span>AVERAGE TIME</span></div><div><b>${clock(T.medianSecs)}</b><span>MEDIAN TIME</span></div><div><b>${T.plays?clock(T.fastest):"-"}</b><span>FASTEST SOLVE</span></div><div><b>${T.plays?clock(T.slowest):"-"}</b><span>SLOWEST SOLVE</span></div><div><b>${T.perfectPct}%</b><span>FOUND ALL 3</span></div><div><b>${T.avgCorrect}</b><span>AVG CHARACTERS FOUND (OF 3)</span></div><div><b>${T.playsPerPlayer}</b><span>PLAYS PER PLAYER</span></div><div><b>${T.days}</b><span>DAYS WITH PLAYS</span></div><div><b>${T.activeNow}</b><span>OUT EXPLORING NOW</span></div></div></div>
-  <div class="card"><h2>Children who played today</h2><div class="stat"><div style="border-color:var(--teal2)"><b style="font-size:54px">${j.today.all}</b><span>TOTAL TODAY</span></div><div><b>${j.today.school}</b><span>FROM SCHOOLS</span></div><div><b>${j.today.walk}</b><span>WALK-INS</span></div></div></div>
-  <div class="card" id="vis"><h2>School visits</h2>${j.visits.length?`<table><tr><th>DATE</th><th>SCHOOL</th><th>CHILDREN</th><th></th></tr>${j.visits.map(v=>`<tr><td>${esc(dlab(dayOf(v.ts)))}</td><td>${esc(v.school||"-")}</td><td>${v.n}</td><td class="r"><button class="btn alt sm" data-v="${v.id}">Remove</button></td></tr>`).join("")}</table>`:'<p class="small">No school visits yet.</p>'}
+  <div class="stat big" style="margin-top:12px">${tile(U.plays,"TOTAL TIMES PLAYED",`${U.walkPlays} walk-in games + ${U.kids} school children`)}${tile(U.players,"TOTAL PLAYERS (UNIQUE)")}${tile(U.schools.length,"SCHOOL GROUPS",esc(U.schools.map(s=>s.name+" ("+s.n+")").join(", ")))}${tile(hrs(U.walkSecs),"TIME PLAYED: WALK-INS")}${tile(hrs(U.schoolSecs),"TIME PLAYED: SCHOOLS","24 minutes for each school so far")}${tile(hrs(U.secs),"TIME PLAYED: BOTH")}</div>
+  ${U.first?`<p class="small">Walk-ins include ${DAY1.plays} players and ${DAY1.secs/60} minutes added for ${esc(dlab(U.first))}, the first day.</p>`:""}</div>
+  <div class="card"><h2>Day by day</h2>${D.length?`<div class="cgrid"><div><h3>Times played per day</h3>${chart(dl,three(D.map(d=>d.walk),D.map(d=>d.school),D.map(d=>d.walk+d.school)))}</div>
+   <div><h3>Time played per day (minutes)</h3>${chart(dl,three(D.map(d=>mn(d.walkSecs)),D.map(d=>mn(d.schoolSecs)),D.map(d=>mn(d.walkSecs+d.schoolSecs))))}</div></div>
+   <table style="margin-top:14px"><tr><th>DAY</th><th>WALK-IN GAMES</th><th>SCHOOL CHILDREN</th><th>TIMES PLAYED</th><th>WALK-IN TIME</th><th>SCHOOL TIME</th><th>TOTAL TIME</th></tr>${D.slice().reverse().map(d=>`<tr><td>${esc(dlab(d.day))}</td><td>${d.walk}</td><td>${d.school}</td><td><b>${d.walk+d.school}</b></td><td>${hrs(d.walkSecs)}</td><td>${hrs(d.schoolSecs)}</td><td>${hrs(d.walkSecs+d.schoolSecs)}</td></tr>`).join("")}</table>`:none}</div>
+  <div class="card"><h2>Stamps given</h2><div class="book" style="justify-content:space-around;gap:18px">${STAMPS.map((s,i)=>`<div class="center"><div style="width:84px;height:84px;margin:0 auto">${stampSVG(i)}</div><div class="small">${esc(s.name)}<br><b style="font-size:24px;color:var(--ink)">${j.stamps[i]}</b></div></div>`).join("")}</div></div>
+  <div class="card" id="vis"><h2>School visits</h2>${U.entries.length?`<table><tr><th>DATE</th><th>SCHOOL</th><th>CHILDREN</th><th></th></tr>${U.entries.map((e,i)=>`<tr${e.skip?' style="opacity:.55"':""}><td>${esc(dlab(dayOf(e.ts)))}</td><td>${esc(e.school||"(no name)")}${e.skip?' <span class="small">not counted</span>':""}</td><td>${e.n}</td><td class="r"><button class="btn alt sm" data-rn="${i}">Rename</button> <button class="btn alt sm" data-sk="${i}">${e.skip?"Count it":"Don't count"}</button></td></tr>`).join("")}</table>`:'<p class="small">No school visits yet.</p>'}
   <p class="small">Add a visit that was not run on this desk:</p><div class="addv"><input class="name" id="vs" maxlength="60" placeholder="School name"><input class="name" id="vn" inputmode="numeric" maxlength="3" placeholder="Children"><input class="name" id="vd" type="date" value="${dayOf(Date.now())}"><button class="btn sm" id="va">Add</button></div></div>
-  <div class="card"><h2>Day by day</h2>${D.length?`<div class="cgrid">
-   <div><h3>Plays and players per day</h3>${chart(dl,[{name:"Plays",color:"#3f8d88",vals:D.map(d=>d.plays)},{name:"Different players",color:"#e0a93b",vals:D.map(d=>d.players)},{name:"Children",color:"#d98a8a",vals:D.map(d=>d.children)}])}</div>
-   <div><h3>Time played per day (minutes)</h3>${chart(dl,[{name:"Minutes",color:"#d98a8a",vals:D.map(d=>mn(d.secs))}])}</div>
-   <div><h3>Average solve time per day (minutes)</h3>${chart(dl,[{name:"Minutes",color:"#8a4f9e",vals:D.map(d=>mn(d.avgSecs))}],{kind:"line"})}</div>
-   <div><h3>Found all 3 characters (% of plays)</h3>${chart(dl,[{name:"%",color:"#2e8b57",vals:D.map(d=>d.perfectPct)}],{kind:"line",max:100,fmt:v=>Math.round(v)+"%"})}</div></div>
-   <table style="margin-top:14px"><tr><th>DAY</th><th>PLAYS</th><th>PLAYERS</th><th>NEW PLAYERS</th><th>CHILDREN</th><th>FROM SCHOOLS</th><th>TOTAL TIME</th><th>AVG TIME</th><th>ALL 3 FOUND</th></tr>${D.slice().reverse().map(d=>`<tr><td>${esc(dlab(d.day))} <span class="small">${d.day}</span></td><td>${d.plays}</td><td>${d.players}</td><td>${d.newPlayers}</td><td><b>${d.children}</b></td><td>${d.schoolKids}</td><td>${hrs(d.secs)}</td><td>${clock(d.avgSecs)}</td><td>${d.perfectPct}%</td></tr>`).join("")}</table>`:none}</div>
-  <div class="card"><div class="cgrid"><div><h3>Busiest hours of the day</h3>${T.plays?chart(hl,[{name:"Plays",color:"#3f8d88",vals:hh}]):none}</div>
-   <div><h3>Plays per case</h3>${T.plays?chart(CASES.map((c,i)=>roman(i+1)),[{name:"Plays",color:"#5fa8a3",vals:CASES.map((c,i)=>j.perCase[i+1].plays)}]):none}</div></div></div>
-  <div class="card"><h2>Every case</h2><table><tr><th>CASE</th><th>PLAYED</th><th>AVG TIME</th><th>BEST</th><th>ALL 3 FOUND</th><th>AVG FOUND</th></tr>${CASES.map((c,i)=>{const p=j.perCase[i+1];return`<tr><td>${roman(i+1)}. ${esc(c.title)}</td><td>${p.plays}</td><td>${p.plays?clock(p.avg):"-"}</td><td>${p.plays?clock(p.best):"-"}</td><td>${p.perfect}</td><td>${p.plays?p.avgCorrect:"-"}</td></tr>`}).join("")}</table></div>
-  <div class="card"><h2>Players per game</h2>${T.plays?chart(["1","2","3","4","5","6"],[{name:"Games",color:"#e0a93b",vals:j.sizes}]):none}</div>
-  <div class="card"><h2>Stamps given</h2><div class="book" style="justify-content:flex-start;gap:18px">${STAMPS.map((s,i)=>`<div class="center"><div style="width:64px;height:64px">${stampSVG(i)}</div><div class="small">${esc(s.name)}<br><b style="font-size:18px;color:var(--ink)">${j.stamps[i]}</b></div></div>`).join("")}</div>
-  <p class="small">Characters found per play: 0 right ${j.dist[0]}, 1 right ${j.dist[1]}, 2 right ${j.dist[2]}, 3 right ${j.dist[3]}</p></div>
-  <div class="card"><h2>Top players</h2>${j.topPlayers.length?`<table><tr><th>PLAYER</th><th>CASES</th><th>PLAYS</th><th>TIME</th></tr>${j.topPlayers.map(p=>`<tr><td>${esc(p.name)} <span class="small">${esc(fmtNo(p.playerNo))}</span></td><td>${p.cases}</td><td>${p.plays}</td><td>${clock(p.secs)}</td></tr>`).join("")}</table>`:'<p class="small">No plays yet.</p>'}</div>
-  <div class="card"><h2>Latest plays</h2>${j.recent.length?`<table><tr><th>WHEN</th><th>PLAYER</th><th>TEAM</th><th>CASE</th><th>FOUND</th><th>TIME</th><th></th></tr>${j.recent.map(r=>`<tr><td>${new Date(r.ts).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</td><td>${esc(r.name)} <span class="small">${esc(fmtNo(r.playerNo))}</span></td><td>${r.team||1}</td><td>${roman(r.case)}</td><td>${r.correct}/3</td><td>${clock(r.secs)}</td><td><button class="btn alt sm" data-d="${r.id}">Remove</button></td></tr>`).join("")}</table>`:'<p class="small">No plays yet.</p>'}</div>
-  <div class="card" style="border-color:#e5a29c"><h2>Reset</h2><p class="small">Clears every play, player, school visit and leaderboard, and starts player numbers again at SAF 0001. Use it after testing, before the real event. One backup copy stays on this tablet so it can be brought back.</p><button class="btn alt sm" id="rst" style="border-color:#c0645a;color:#a8433a">Reset all data...</button> ${j.hasBackup&&!T.plays&&!T.activeNow&&!j.visits.length?'<button class="btn alt sm" id="rsb">Bring back the last reset</button>':""}</div>`);
+  <div class="card"><h2>Latest plays</h2>${j.recent.length?`<table><tr><th>WHEN</th><th>PLAYER</th><th>CASE</th><th>FOUND</th><th>TIME</th><th></th></tr>${j.recent.map(r=>`<tr><td>${esc(dlab(dayOf(r.ts)))} ${new Date(r.ts).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</td><td>${esc(r.name)} <span class="small">${esc(fmtNo(r.playerNo))}</span></td><td>${roman(r.case)}</td><td>${r.correct}/3</td><td>${clock(r.secs)}</td><td><button class="btn alt sm" data-d="${r.id}">Remove</button></td></tr>`).join("")}</table>`:'<p class="small">No plays yet.</p>'}</div>
+  <div class="card" style="border-color:#e5a29c"><h2>Reset</h2><p class="small">Clears every play, player, school visit and leaderboard, and starts player numbers again at SAF 0001. Use it after testing, before the real event. One backup copy stays on this tablet so it can be brought back.</p><button class="btn alt sm" id="rst" style="border-color:#c0645a;color:#a8433a">Reset all data...</button> ${j.hasBackup&&!T.plays&&!T.activeNow&&!U.entries.length?'<button class="btn alt sm" id="rsb">Bring back the last reset</button>':""}</div>`);
   $("#bk").onclick=()=>{clearInterval(STIM);home()};$("#rf").onclick=()=>stats();
   clearInterval(STIM);STIM=setInterval(()=>{const ae=document.activeElement,typing=["vs","vn","vd"].some(i=>{const e=$("#"+i);return e&&(e===ae||(i!=="vd"&&e.value))});if(view==="staff"&&!ae.closest("#rst")&&!typing)stats().catch(()=>{});else if(view!=="staff")clearInterval(STIM)},8000);
   window.scrollTo(0,sy);
   $("#csv").onclick=()=>giveFile("where-in-goa-data-"+dayOf(Date.now())+".csv",csvText(),"text/csv");
   $("#cpy").onclick=async()=>{try{await navigator.clipboard.writeText(tsvText());$("#cpy").textContent="Copied "+(dataRows().length-1)+" rows"}catch(e){alert("Could not copy. Use Download all data instead.")}};
   $("#va").onclick=async()=>{try{await post("/api/visit/add",{school:$("#vs").value,n:$("#vn").value,day:$("#vd").value,done:true});$("#vn").value=$("#vs").value="";stats()}catch(e){alert(e.message)}};
-  document.querySelectorAll("[data-v]").forEach(b=>b.onclick=async()=>{if(confirm("Remove this school visit from the count?")){await post("/api/visit/delete",{id:+b.dataset.v});stats()}});
+  const edit=async(e,o)=>{await post("/api/school/edit",Object.assign({type:e.type,id:e.id,skip:e.skip},o),{"x-staff":STAFFPW});stats()};
+  document.querySelectorAll("[data-rn]").forEach(b=>b.onclick=()=>{const e=U.entries[+b.dataset.rn],n=prompt("School name",e.school);if(n!==null)edit(e,{name:n})});
+  document.querySelectorAll("[data-sk]").forEach(b=>b.onclick=()=>{const e=U.entries[+b.dataset.sk];edit(e,{skip:!e.skip})});
   document.querySelectorAll("[data-d]").forEach(b=>b.onclick=async()=>{if(confirm("Remove this play from all leaderboards and stats?")){await post("/api/delete",{id:+b.dataset.d},{"x-staff":STAFFPW});stats()}});
   if($("#rsb"))$("#rsb").onclick=async()=>{try{await post("/api/restore",{},{"x-staff":STAFFPW});stats()}catch(e){alert(e.message)}};
   $("#rst").onclick=async()=>{clearInterval(STIM);const a=prompt("This deletes ALL plays, players and leaderboards (a backup is kept).\\n\\nType RESET to confirm:");
@@ -740,7 +757,7 @@ if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceW
   if(location.hash.startsWith("#d="))return phone(location.hash.slice(3));
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
   wake();document.addEventListener("visibilitychange",wake);document.addEventListener("pointerdown",wake,{once:true});
-  DESK=true;addKnownVisit();await pollState();home();if(!S.active.length&&!(S.visits||[]).some(v=>!v.endedAt))attract();
+  DESK=true;addKnownVisit();tidySchools();await pollState();home();if(!S.active.length&&!(S.visits||[]).some(v=>!v.endedAt))attract();
   setInterval(async()=>{await pollState();if(view==="home")paintActive()},2000);
 })();
 </script>
