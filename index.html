@@ -294,6 +294,9 @@ const hdr=()=>`<div class="top"><img class="s" src="${SAFL}" alt="Serendipity Ar
 const medal=i=>["\u{1F947}","\u{1F948}","\u{1F949}"][i]||(i+1);
 function show(h){app.innerHTML=h;window.scrollTo(0,0)}
 const HARD=/[?&]mode=hard/.test(location.search);   /* hidden facilitator switch, not shown in the UI */
+/* 3x3 wall grid: GRID[caseNo][characterName]=cell 1..9 (left to right, top to bottom). Filled in from the festival team's sheet. Cases with no entry skip the grid. */
+const GRID={/*GRID_DATA*/};
+const CHAL_SECS=300,CHR={};
 const VIEW=(location.search.match(/[?&]view=(\w+)/)||[])[1]||"desk";
 /* ---------- api ---------- */
 let STIM=0,OFF=0,S={active:[],counts:{},publicUrl:""},BOARD=null,STAFFPW="";
@@ -395,13 +398,14 @@ async function api(path,o){
     if(!name||!(c>=1&&c<=20))fail("Please add a name and a case.");
     if(no&&!db.players[no])fail("That player number does not exist.");
     if(db.active.some(a=>a.case===c))fail("That case is being played right now. Pick a different case.",409);
-    if(no&&db.active.some(a=>a.playerNo===no))fail("This player number is already out exploring.",409);
+    const chal=+b.chal||0;
+    if(no&&db.active.some(a=>a.playerNo===no&&!(chal&&a.chal===chal)))fail("This player number is already out exploring.",409);
     if(!no){no="SAF"+String(db.pseq++).padStart(4,"0");db.players[no]={name,created:Date.now()};isNew=true}
-    const s={id:db.seq++,playerNo:no,name,team,case:c,startedAt:Date.now(),stoppedAt:null};db.active.push(s);save(db);return Object.assign({fresh:isNew},s)}
-  if(p==="/api/stop"){const s=db.active.find(a=>a.id===+b.id);if(!s)fail("That game was not found.",404);if(!s.stoppedAt){s.stoppedAt=Date.now();save(db)}return s}
+    const s={id:db.seq++,playerNo:no,name,team,case:c,startedAt:(chal&&+b.at>Date.now()-60000&&+b.at<=Date.now())?+b.at:Date.now(),stoppedAt:null};if(chal)s.chal=chal;db.active.push(s);save(db);return Object.assign({fresh:isNew},s)}
+  if(p==="/api/stop"){const s=db.active.find(a=>a.id===+b.id);if(!s)fail("That game was not found.",404);if(!s.stoppedAt){const t=Date.now();db.active.filter(a=>a===s||(s.chal&&a.chal===s.chal)).forEach(a=>{if(!a.stoppedAt)a.stoppedAt=t});save(db)}return s}
   if(p==="/api/cancel"){db.active=db.active.filter(a=>a.id!==+b.id);save(db);return{ok:true}}
   if(p==="/api/finish"){const s=db.active.find(a=>a.id===+b.id);if(!s)fail("That game was not found.",404);
-    const rec={id:s.id,playerNo:s.playerNo,name:s.name,case:s.case,secs:Math.max(1,Math.round(((s.stoppedAt||Date.now())-s.startedAt)/1000)),correct:Math.min(3,Math.max(0,b.correct|0)),picked:(b.picked||[]).filter(x=>ALL.includes(x)).slice(0,3),startedAt:s.startedAt,team:s.team||1,group:s.group||0,school:s.school||"",stamp:Math.min(6,Math.max(0,b.stamp|0)),ts:Date.now()};
+    const rec={id:s.id,playerNo:s.playerNo,name:s.name,case:s.case,secs:Math.max(1,Math.round(((s.stoppedAt||Date.now())-s.startedAt)/1000)),correct:Math.min(3,Math.max(0,b.correct|0)),picked:(b.picked||[]).filter(x=>ALL.includes(x)).slice(0,3),startedAt:s.startedAt,team:s.team||1,group:s.group||0,school:s.school||"",chal:s.chal||0,cells:(b.cells&&typeof b.cells==="object")?Object.fromEntries(Object.entries(b.cells).slice(0,3).map(([k,v])=>[String(k).slice(0,40),Math.min(9,Math.max(1,v|0))])):undefined,stamp:Math.min(6,Math.max(0,b.stamp|0)),ts:Date.now()};
     rec.variant=db.records.filter(r=>r.case===s.case).length%3;db.records.push(rec);db.active=db.active.filter(a=>a.id!==s.id);save(db);
     const same=db.records.filter(r=>r.case===s.case).sort(rank);return{record:rec,place:same.findIndex(r=>r.id===rec.id)+1,of:same.length}}
   if(p==="/api/stats"){const all=reportDb(db);return Object.assign(statsData(all),{recent:db.records.slice(-30).reverse(),local:db.records.length+db.active.length+db.visits.length,sum:summary(all),hasBackup:!!localStorage.getItem(KEY+"-backup")});}
@@ -508,14 +512,15 @@ function buildPDF(d){
 }
 function downloadPDF(d){const url=URL.createObjectURL(buildPDF(d)),a=document.createElement("a");a.href=url;a.download="Where in Goa - "+d.n.replace(/[^\w ]/g,"")+" - detective story.pdf";document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(url)},4000)}
 /* ---------- live timers ---------- */
-setInterval(()=>document.querySelectorAll("[data-since]").forEach(e=>{const st=+e.dataset.since,sp=+e.dataset.stop||0;e.textContent=clock(Math.floor(((sp||now())-st)/1000))}),500);
-const actCard=(a,btns)=>`<div class="ac"><div class="n">${esc(a.name)} <span class="small">${esc(fmtNo(a.playerNo))}</span></div><div class="c">Case ${roman(a.case)}: ${esc(CASES[a.case-1].title)}</div><div class="t" data-since="${a.startedAt}" data-stop="${a.stoppedAt||0}">${clock(Math.floor(((a.stoppedAt||now())-a.startedAt)/1000))}</div>${a.stoppedAt?'<div class="small">Checking answers...</div>':""}${btns||""}</div>`;
+setInterval(()=>document.querySelectorAll("[data-since]").forEach(e=>{const st=+e.dataset.since,sp=+e.dataset.stop||0;const el=Math.floor(((sp||now())-st)/1000);e.textContent=e.dataset.limit?clock(Math.max(0,+e.dataset.limit-el))+" left":clock(el)}),500);
+const actCard=(a,btns)=>`<div class="ac"><div class="n">${esc(a.name)} <span class="small">${esc(fmtNo(a.playerNo))}</span></div><div class="c">Case ${roman(a.case)}: ${esc(CASES[a.case-1].title)}</div><div class="t" data-since="${a.startedAt}" data-stop="${a.stoppedAt||0}"${a.chal?` data-limit="${CHAL_SECS}"`:""}>${a.chal?clock(Math.max(0,CHAL_SECS-Math.floor(((a.stoppedAt||now())-a.startedAt)/1000)))+" left":clock(Math.floor(((a.stoppedAt||now())-a.startedAt)/1000))}</div>${a.chal?'<div class="small">ADULT CHALLENGE</div>':""}${a.stoppedAt?'<div class="small">Checking answers...</div>':""}${btns||""}</div>`;
 /* ======================= DESK (iPad) ======================= */
 let view="home",F={name:"",pn:"",case:0};
 function home(){
   view="home";
   show(`${hdr()}<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Detective Desk</h2><div class="row"><button class="btn go" id="new" style="font-size:24px;padding:16px 30px">+ New detective</button><button class="btn" id="sg">School group</button><button class="btn alt" id="ret">Coming back?</button><button class="btn alt" id="lb">Leaderboards</button></div></div></div>
-  <div class="card"><h2>Out exploring right now</h2><div id="act"></div></div><div class="foot"><a id="staff">Staff</a></div>`);
+  <div class="card"><h2>Out exploring right now</h2><div id="act"></div></div><div class="foot"><a id="chal">Adult challenge</a> &nbsp;|&nbsp; <a id="staff">Staff</a></div>`);
+  $("#chal").onclick=()=>{F={name:"",pn:"",case:0,chal:true};newp()};
   $("#new").onclick=()=>{F={name:"",pn:"",case:0};newp()};$("#ret").onclick=()=>returning();$("#lb").onclick=boards;$("#staff").onclick=staffLogin;$("#sg").onclick=()=>groupHome();paintActive();
 }
 function paintActive(){
@@ -524,12 +529,12 @@ function paintActive(){
   const gh=open.map(v=>`<p class="row"><button class="btn" data-g="${v.id}">Open school group${v.school?": "+esc(v.school):""}</button><span class="small">${v.n} children, ${v.finishers.length} back so far</span></p>`).join("");
   el.innerHTML=gh+(A.length?`<div class="act">${A.map(a=>actCard(a,`<div class="row" style="margin-top:6px"><button class="btn sm" data-back="${a.id}">${a.stoppedAt?"Pick characters":"They are back!"}</button><button class="btn alt sm" data-x="${a.id}">Cancel</button></div>`)).join("")}</div>`:gh?"":`<p class="small">Nobody is out right now. Press "New detective" to start someone.</p>`);
   el.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>groupRun(+b.dataset.g));
-  el.querySelectorAll("[data-back]").forEach(b=>b.onclick=async()=>{const a=S.active.find(x=>x.id==b.dataset.back);try{const s=a.stoppedAt?a:await post("/api/stop",{id:a.id});pick(s)}catch(e){alert(e.message)}});
+  el.querySelectorAll("[data-back]").forEach(b=>b.onclick=async()=>{const a=S.active.find(x=>x.id==b.dataset.back);try{const s0=a.stoppedAt?a:await post("/api/stop",{id:a.id});if(a.chal){await pollState();pick(S.active.filter(x=>x.chal===a.chal)[0])}else pick(s0)}catch(e){alert(e.message)}});
   el.querySelectorAll("[data-x]").forEach(b=>b.onclick=async()=>{const a=S.active.find(x=>x.id==b.dataset.x);if(confirm("Cancel "+a.name+"'s game? The time will not be saved.")){await post("/api/cancel",{id:a.id});await pollState();paintActive()}});
 }
 function newp(err){
   view="newp";
-  show(`${hdr()}<div class="card"><h2>New detective</h2>${err?`<div class="err">${esc(err)}</div>`:""}
+  show(`${hdr()}<div class="card"><h2>${F.chal?"Adult challenge: 2 cases in 5 minutes":"New detective"}</h2>${err?`<div class="err">${esc(err)}</div>`:""}
   <p class="small">First name or nickname</p><input class="name" id="nm" maxlength="40" placeholder="e.g. Asha" value="${esc(F.name)}">
   <p class="small">A player number (SAF + 4 digits) is given automatically when the game starts.</p>
   <p class="row"><button class="btn" id="nx">Choose a case</button><button class="btn alt" id="bk">Back</button></p></div>`);
@@ -550,7 +555,7 @@ async function returning(q){
 function teamSize(){
   view="team";
   show(`${hdr()}<div class="card center"><h2>How many detectives are playing?</h2><p>${esc(F.name)}, count everyone solving this case together.</p><div class="teamrow">${[1,2,3,4,5,6].map(n=>`<button class="teambtn${F.team===n?" on":""}" data-t="${n}">${n}</button>`).join("")}</div><p><button class="btn alt" id="bk">Back</button></p></div>`);
-  $("#bk").onclick=()=>F.pn?returning():newp();document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{F.team=+b.dataset.t;chooseCase()});
+  $("#bk").onclick=()=>F.pn?returning():newp();document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{F.team=+b.dataset.t;F.chal?(F.cs=[],chooseChal()):chooseCase()});
 }
 async function chooseCase(err){
   view="cases";let done=[];
@@ -560,6 +565,26 @@ async function chooseCase(err){
   <div class="cases">${CASES.map((c,i)=>`<button class="case${done.includes(i+1)?" done":""}${busy.has(i+1)?" busy":""}" data-i="${i+1}"><b>CASE ${roman(i+1)}</b><span>${esc(c.title)}</span></button>`).join("")}</div>
   <p><button class="btn alt" id="bk">Back</button></p></div>`);
   $("#bk").onclick=teamSize;document.querySelectorAll(".case").forEach(b=>b.onclick=()=>ready(+b.dataset.i));
+}
+function chooseChal(err){
+  view="chal";F.cs=F.cs||[];
+  const busy=new Set(S.active.map(a=>a.case));
+  show(`${hdr()}<div class="card"><h2>${esc(F.name)}: pick 2 cases</h2>${err?`<div class="err">${esc(err)}</div>`:""}<p>Choose the <b>2 case cards</b> you are handing over. Both must be solved in <b>5 minutes</b> on one clock.</p>
+  <div class="cases">${CASES.map((c,i)=>`<button class="case${F.cs.includes(i+1)?" done":""}${busy.has(i+1)?" busy":""}" data-i="${i+1}"><b>CASE ${roman(i+1)}</b><span>${esc(c.title)}</span></button>`).join("")}</div>
+  <p class="center"><button class="btn" id="cg" ${F.cs.length==2?"":"disabled"}>Continue (${F.cs.length} of 2)</button> <button class="btn alt" id="bk">Back</button></p></div>`);
+  $("#bk").onclick=()=>{F.cs=[];teamSize()};
+  document.querySelectorAll(".case").forEach(b=>b.onclick=()=>{const n=+b.dataset.i,k=F.cs.indexOf(n);if(k>=0)F.cs.splice(k,1);else if(F.cs.length<2)F.cs.push(n);chooseChal()});
+  $("#cg").onclick=()=>readyChal();
+}
+function readyChal(){
+  view="readychal";const [a,b]=F.cs.map(n=>CASES[n-1]);
+  show(`${hdr()}<div class="card"><p class="small">ADULT CHALLENGE - 5 MINUTES - 2 CASES</p><h2 class="title">${esc(a.title)}</h2><p class="story">${esc(a.intro)}</p><h2 class="title">${esc(b.title)}</h2><p class="story">${esc(b.intro)}</p></div>
+  <p class="center">Ready, ${esc(F.name)}? Hand over both sets of character cards.<br>One 5 minute clock starts when you press <b>Go</b>.</p>
+  <p class="center"><button class="btn go" id="go">GO!</button></p><p class="center"><button class="btn alt" id="bk">Pick different cases</button></p>`);
+  $("#bk").onclick=()=>chooseChal();
+  $("#go").onclick=async()=>{$("#go").disabled=true;try{const id=Date.now(),s1=await post("/api/start",{name:F.name,playerNo:F.pn,case:F.cs[0],team:F.team||1,chal:id});F.pn=s1.playerNo;
+    try{await post("/api/start",{name:F.name,playerNo:F.pn,case:F.cs[1],team:F.team||1,chal:id,at:s1.startedAt})}catch(e){await post("/api/cancel",{id:s1.id});throw e}
+    F.cs=[];await pollState();started(s1)}catch(e){chooseChal(e.message)}};
 }
 function ready(n){
   view="ready";const c=CASES[n-1];
@@ -578,26 +603,46 @@ function pick(s){
   view="pick";const c=CASES[s.case-1];let sel=[];
   const tiles=shuffle(c.chars.concat(shuffle(ALL.filter(x=>!c.chars.includes(x))).slice(0,6)));
   const secs=Math.max(1,Math.round(((s.stoppedAt||now())-s.startedAt)/1000));
+  const needGrid=(HARD||!!s.chal)&&!!GRID[s.case],cells={};
+  const okc=n=>c.chars.includes(n)&&(!needGrid||cells[n]===GRID[s.case][n]);
   show(`${hdr()}<div class="card"><p class="small">CASE ${roman(s.case)} - ${esc(c.title)} - ${esc(s.name)} - Time ${clock(secs)}</p><h2>Who did ${esc(s.name)} find?</h2>
-  <p>Tap the <b>3 characters</b> from the cards.</p><div class="grid">${tiles.map((n,i)=>`<button class="tile" data-i="${i}"><img src="${CH_IMG[n]}" alt=""><span>${esc(n)}</span></button>`).join("")}</div>
-  <p class="center" id="mid"><span class="chip" id="cnt">0 of 3 picked</span></p><p class="center"><button class="btn" id="chk" disabled>Check the answers</button></p><p class="center"><button class="btn alt sm" id="bk">Back to the desk</button></p></div>`);
+  <p>Tap the <b>3 characters</b> from the cards.${needGrid?" Then tap the <b>cell of the 3 x 3 wall grid</b> where each one was found.":""}</p>${s.chal?`<p class="small">ADULT CHALLENGE - ${clock(secs)} of ${clock(CHAL_SECS)} used</p>`:""}<div class="grid">${tiles.map((n,i)=>`<button class="tile" data-i="${i}"><img src="${CH_IMG[n]}" alt=""><span>${esc(n)}</span></button>`).join("")}</div>
+  <div id="cells"></div><p class="center" id="mid"><span class="chip" id="cnt">0 of 3 picked</span></p><p class="center"><button class="btn" id="chk" disabled>Check the answers</button></p><p class="center"><button class="btn alt sm" id="bk">Back to the desk</button></p></div>`);
   $("#bk").onclick=home;
   document.querySelectorAll(".tile").forEach(t=>t.onclick=()=>{const i=+t.dataset.i,k=sel.indexOf(i);if(k>=0)sel.splice(k,1);else if(sel.length<3)sel.push(i);
     document.querySelectorAll(".tile").forEach(x=>{const p=sel.indexOf(+x.dataset.i);x.classList.toggle("sel",p>=0);if(p>=0)x.dataset.n=p+1;else delete x.dataset.n});
-    $("#cnt").textContent=sel.length+" of 3 picked";$("#chk").disabled=sel.length!=3});
+    $("#cnt").textContent=sel.length+" of 3 picked";drawCells()});
+  function drawCells(){
+    const names=sel.map(i=>tiles[i]);Object.keys(cells).forEach(k=>{if(!names.includes(k))delete cells[k]});
+    $("#chk").disabled=sel.length!=3||(needGrid&&names.some(n=>!cells[n]));
+    if(!needGrid){return}
+    $("#cells").innerHTML=names.map(n=>`<div class="card" style="display:flex;gap:16px;align-items:center;justify-content:center;margin:8px auto;max-width:560px"><div class="center" style="width:110px"><img src="${CH_IMG[n]}" alt="" style="width:90px"><div class="small">${esc(n)}</div></div><div style="display:grid;grid-template-columns:repeat(3,64px);gap:6px">${[1,2,3,4,5,6,7,8,9].map(k=>`<button class="chip${cells[n]===k?" on":""}" data-c="${esc(n)}" data-k="${k}" style="border-radius:10px;height:64px;font-size:24px;padding:0">${k}</button>`).join("")}</div></div>`).join("")+(names.length?'<p class="small center">Cells run left to right, top to bottom: 1 2 3 on the top row, 7 8 9 on the bottom row.</p>':"");
+    $("#cells").querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{cells[b.dataset.c]=+b.dataset.k;drawCells()});
+  }
   $("#chk").onclick=async()=>{
-    const correct=sel.filter(i=>c.chars.includes(tiles[i])).length;const pass=HARD?correct>=2:true;
-    document.querySelectorAll(".tile").forEach(t=>{const i=+t.dataset.i,right=c.chars.includes(tiles[i]),was=sel.includes(i);t.disabled=true;t.classList.remove("sel");delete t.dataset.n;t.classList.add(right?"right":was?"wrong":"miss")});
+    const correct=sel.filter(i=>okc(tiles[i])).length;const pass=s.chal?true:HARD?correct>=2:true;$("#cells").innerHTML="";
+    document.querySelectorAll(".tile").forEach(t=>{const i=+t.dataset.i,n=tiles[i],inC=c.chars.includes(n),was=sel.includes(i);t.disabled=true;t.classList.remove("sel");delete t.dataset.n;t.classList.add(inC?(was&&!okc(n)?"wrong":"right"):was?"wrong":"miss")});
+    const where=needGrid?" Right places: "+c.chars.map(n=>n+" in cell "+GRID[s.case][n]).join(", ")+".":"";
     const msg=correct==3?"Perfect! All three found!":correct>0?"Great detective work! You found "+correct+" of 3. Here are the real three.":"Good try! Here are the three you were looking for.";
-    $("#mid").innerHTML=`<span class="msg">${esc(msg)}</span>`;$("#chk").disabled=true;
+    $("#mid").innerHTML=`<span class="msg">${esc(msg+where)}</span>`;$("#chk").disabled=true;
     if(!pass){$("#chk").outerHTML='<button class="btn" id="again">Try again</button>';$("#again").onclick=()=>pick(s);return}
     try{
       const prev=await api("/api/player/"+s.playerNo),hist=prev.map(r=>r.case),hasCrusher=prev.some(r=>r.stamp===3),given=load().records.reduce((a,x)=>{a[x.stamp]=(a[x.stamp]||0)+1;return a},{}),st=chooseStamp(s.case,correct,secs,hist,given,hasCrusher);
-      const r=await post("/api/finish",{id:s.id,correct,stamp:st.k,picked:sel.map(i=>tiles[i])});
-      $("#chk").outerHTML='<button class="btn go" id="end" style="font-size:26px">See the ending!</button>';
-      $("#end").onclick=()=>ending(r,st,hist);
+      const r=await post("/api/finish",{id:s.id,correct,stamp:st.k,picked:sel.map(i=>tiles[i]),cells:needGrid?cells:undefined});
+      (CHR[s.chal]=CHR[s.chal]||[]).push({case:s.case,correct,secs:r.record.secs});
+      let nx=null;if(s.chal){await pollState();nx=S.active.find(x=>x.chal===s.chal)}
+      $("#chk").outerHTML=`<button class="btn go" id="end" style="font-size:26px">${nx?"Next case":"See the ending!"}</button>`;
+      $("#end").onclick=()=>s.chal?(nx?pick(nx):chalResult(s.chal,()=>ending(r,st,hist))):ending(r,st,hist);
     }catch(e){$("#mid").innerHTML=`<div class="err">${esc(e.message)}</div>`;$("#chk").outerHTML='<button class="btn" id="bk2">Back to the desk</button>';$("#bk2").onclick=home}
   };
+}
+function chalResult(id,next){
+  view="chalres";const L=CHR[id]||[],secs=Math.max(...L.map(x=>x.secs)),all=L.length==2&&L.every(x=>x.correct==3),won=all&&secs<=CHAL_SECS;
+  show(`${hdr()}<div class="card center"><h2 class="title">${won?"CHALLENGE COMPLETE!":all?"So close! Time ran out":"Challenge not completed"}</h2>
+  <p class="msg">${won?"Both cases solved in "+longTime(secs)+" - inside the 5 minutes!":all?"Both cases solved, but it took "+longTime(secs)+" (limit 5 minutes).":"Not every character was found in the right place this time."}</p>
+  <table style="max-width:520px;margin:auto">${L.map(x=>`<tr><td>${esc(CASES[x.case-1].title)}</td><td>${x.correct} of 3 found</td></tr>`).join("")}<tr><td><b>Time</b></td><td><b>${clock(secs)}</b> of ${clock(CHAL_SECS)}</td></tr></table>
+  <p><button class="btn go" id="cn">See the ending!</button></p></div>`);
+  $("#cn").onclick=next;
 }
 async function ending(r,st,hist){
   view="end";const rec=r.record,d={n:rec.name,p:rec.playerNo,c:rec.case,v:rec.variant,t:rec.secs,x:rec.correct,k:st.k,r:st.r,m:st.m,q:r.place,o:r.of,f:CASES[rec.case-1].chars.reduce((m,n,i)=>m|((rec.picked||[]).includes(n)?1<<i:0),0)};
