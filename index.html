@@ -141,10 +141,10 @@ const STAMPS=[
  {name:"Nature Spotter",ink:"#2e8b57",bg:"#d8efe0"},{name:"Foodie Detective",ink:"#c5522f",bg:"#f9dfd5"},{name:"Speedy Sailor",ink:"#1f7a8c",bg:"#d5ecf0"}];
 const CATWORD={food:"Goan food",nature:"wildlife",culture:"Goan culture"};
 /* decide the stamp and the reason (reason code is stored in the QR so the phone page can explain it too) */
-function chooseStamp(caseNum,correct,secs,doneCases,given){
+function chooseStamp(caseNum,correct,secs,doneCases,given,hasCrusher){
   const distinct=new Set(doneCases.concat([caseNum])).size,c=cat(caseNum);
   const firstCat=!doneCases.some(x=>cat(x)===c);
-  if(distinct>=3)return{k:3,r:"crusher",m:distinct};
+  if(distinct>=3&&!hasCrusher)return{k:3,r:"crusher",m:distinct};   /* Case Crusher is given once; after that the other stamps are open again */
   const fit=[];
   if(correct===3&&secs<240)fit.push({k:6,r:"speedy"});
   if(correct===3)fit.push({k:0,r:"sharp"});
@@ -590,7 +590,7 @@ function pick(s){
     $("#mid").innerHTML=`<span class="msg">${esc(msg)}</span>`;$("#chk").disabled=true;
     if(!pass){$("#chk").outerHTML='<button class="btn" id="again">Try again</button>';$("#again").onclick=()=>pick(s);return}
     try{
-      const hist=(await api("/api/player/"+s.playerNo)).map(r=>r.case),given=load().records.reduce((a,x)=>{a[x.stamp]=(a[x.stamp]||0)+1;return a},{}),st=chooseStamp(s.case,correct,secs,hist,given);
+      const prev=await api("/api/player/"+s.playerNo),hist=prev.map(r=>r.case),hasCrusher=prev.some(r=>r.stamp===3),given=load().records.reduce((a,x)=>{a[x.stamp]=(a[x.stamp]||0)+1;return a},{}),st=chooseStamp(s.case,correct,secs,hist,given,hasCrusher);
       const r=await post("/api/finish",{id:s.id,correct,stamp:st.k,picked:sel.map(i=>tiles[i])});
       $("#chk").outerHTML='<button class="btn go" id="end" style="font-size:26px">See the ending!</button>';
       $("#end").onclick=()=>ending(r,st,hist);

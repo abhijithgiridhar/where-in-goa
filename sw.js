@@ -1,5 +1,5 @@
 /* Keeps the app opening when the internet drops: tries the network first, falls back to the saved copy. */
-const C="wig-b70c843a",A=["./","./index.html","./manifest.json","./icon-192.png","./icon-512.png","./report.html"];
+const C="wig-679c20e7",A=["./","./index.html","./manifest.json","./icon-192.png","./icon-512.png","./report.html"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(C).then(c=>c.addAll(A)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith("wig-")&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener("fetch",e=>{const r=e.request;if(r.method!=="GET"||new URL(r.url).origin!==location.origin)return;
