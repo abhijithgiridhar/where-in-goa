@@ -515,13 +515,13 @@ function buildPDF(d){
 function downloadPDF(d){const url=URL.createObjectURL(buildPDF(d)),a=document.createElement("a");a.href=url;a.download="Where in Goa - "+d.n.replace(/[^\w ]/g,"")+" - detective story.pdf";document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(url)},4000)}
 /* ---------- live timers ---------- */
 setInterval(()=>document.querySelectorAll("[data-since]").forEach(e=>{const st=+e.dataset.since,sp=+e.dataset.stop||0;const el=Math.floor(((sp||now())-st)/1000);e.textContent=e.dataset.limit?clock(Math.max(0,+e.dataset.limit-el))+" left":clock(el)}),500);
-const actCard=(a,btns)=>`<div class="ac"><div class="n">${esc(a.name)} <span class="small">${esc(fmtNo(a.playerNo))}</span></div><div class="c">Case ${roman(a.case)}: ${esc(CASES[a.case-1].title)}</div><div class="t" data-since="${a.startedAt}" data-stop="${a.stoppedAt||0}"${a.chal?` data-limit="${CHAL_SECS}"`:""}>${a.chal?clock(Math.max(0,CHAL_SECS-Math.floor(((a.stoppedAt||now())-a.startedAt)/1000)))+" left":clock(Math.floor(((a.stoppedAt||now())-a.startedAt)/1000))}</div>${a.chal?'<div class="small">ADULT CHALLENGE</div>':""}${a.stoppedAt?'<div class="small">Checking answers...</div>':""}${btns||""}</div>`;
+const actCard=(a,btns)=>`<div class="ac"><div class="n">${esc(a.name)} <span class="small">${esc(fmtNo(a.playerNo))}</span></div><div class="c">Case ${roman(a.case)}: ${esc(CASES[a.case-1].title)}</div><div class="t" data-since="${a.startedAt}" data-stop="${a.stoppedAt||0}"${a.chal?` data-limit="${CHAL_SECS}"`:""}>${a.chal?clock(Math.max(0,CHAL_SECS-Math.floor(((a.stoppedAt||now())-a.startedAt)/1000)))+" left":clock(Math.floor(((a.stoppedAt||now())-a.startedAt)/1000))}</div>${a.chal?'<div class="small">CHALLENGE MODE</div>':""}${a.stoppedAt?'<div class="small">Checking answers...</div>':""}${btns||""}</div>`;
 /* ======================= DESK (iPad) ======================= */
 let view="home",F={name:"",pn:"",case:0};
 function home(){
   view="home";
   show(`${hdr()}<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Detective Desk</h2><div class="row"><button class="btn go" id="new" style="font-size:24px;padding:16px 30px">+ New detective</button><button class="btn" id="sg">School group</button><button class="btn alt" id="ret">Coming back?</button><button class="btn alt" id="lb">Leaderboards</button></div></div></div>
-  <div class="card"><h2>Out exploring right now</h2><div id="act"></div></div><div class="foot"><a id="chal">Adult challenge</a> &nbsp;|&nbsp; <a id="staff">Staff</a></div>`);
+  <div class="card"><h2>Out exploring right now</h2><div id="act"></div></div><div class="foot"><a id="chal">Challenge mode</a> &nbsp;|&nbsp; <a id="staff">Staff</a></div>`);
   $("#chal").onclick=()=>{F={name:"",pn:"",case:0,chal:true};newp()};
   $("#new").onclick=()=>{F={name:"",pn:"",case:0};newp()};$("#ret").onclick=()=>returning();$("#lb").onclick=boards;$("#staff").onclick=staffLogin;$("#sg").onclick=()=>groupHome();paintActive();
 }
@@ -536,7 +536,7 @@ function paintActive(){
 }
 function newp(err){
   view="newp";
-  show(`${hdr()}<div class="card"><h2>${F.chal?"Adult challenge: 2 cases in 5 minutes":"New detective"}</h2>${err?`<div class="err">${esc(err)}</div>`:""}
+  show(`${hdr()}<div class="card"><h2>${F.chal?"Challenge mode: 2 cases in 5 minutes":"New detective"}</h2>${err?`<div class="err">${esc(err)}</div>`:""}
   <p class="small">First name or nickname</p><input class="name" id="nm" maxlength="40" placeholder="e.g. Asha" value="${esc(F.name)}">
   <p class="small">A player number (SAF + 4 digits) is given automatically when the game starts.</p>
   <p class="row"><button class="btn" id="nx">Choose a case</button><button class="btn alt" id="bk">Back</button></p></div>`);
@@ -580,7 +580,7 @@ function chooseChal(err){
 }
 function readyChal(){
   view="readychal";const [a,b]=F.cs.map(n=>CASES[n-1]);
-  show(`${hdr()}<div class="card"><p class="small">ADULT CHALLENGE - 5 MINUTES - 2 CASES</p><h2 class="title">${esc(a.title)}</h2><p class="story">${esc(a.intro)}</p><h2 class="title">${esc(b.title)}</h2><p class="story">${esc(b.intro)}</p></div>
+  show(`${hdr()}<div class="card"><p class="small">CHALLENGE MODE - 5 MINUTES - 2 CASES</p><h2 class="title">${esc(a.title)}</h2><p class="story">${esc(a.intro)}</p><h2 class="title">${esc(b.title)}</h2><p class="story">${esc(b.intro)}</p></div>
   <p class="center">Ready, ${esc(F.name)}? Hand over both sets of character cards.<br>One 5 minute clock starts when you press <b>Go</b>.</p>
   <p class="center"><button class="btn go" id="go">GO!</button></p><p class="center"><button class="btn alt" id="bk">Pick different cases</button></p>`);
   $("#bk").onclick=()=>chooseChal();
@@ -608,7 +608,7 @@ function pick(s){
   const needGrid=(HARD||!!s.chal)&&!!GRID[s.case],cells={};
   const okc=n=>c.chars.includes(n)&&(!needGrid||cells[n]===GRID[s.case][n]);
   show(`${hdr()}<div class="card"><p class="small">CASE ${roman(s.case)} - ${esc(c.title)} - ${esc(s.name)} - Time ${clock(secs)}</p><h2>Who did ${esc(s.name)} find?</h2>
-  <p>Tap the <b>3 characters</b> from the cards.${needGrid?" Then tap the <b>cell of the 3 x 3 wall grid</b> where each one was found.":""}</p>${s.chal?`<p class="small">ADULT CHALLENGE - ${clock(secs)} of ${clock(CHAL_SECS)} used</p>`:""}<div class="grid">${tiles.map((n,i)=>`<button class="tile" data-i="${i}"><img src="${CH_IMG[n]}" alt=""><span>${esc(n)}</span></button>`).join("")}</div>
+  <p>Tap the <b>3 characters</b> from the cards.${needGrid?" Then tap the <b>cell of the 3 x 3 wall grid</b> where each one was found.":""}</p>${s.chal?`<p class="small">CHALLENGE MODE - ${clock(secs)} of ${clock(CHAL_SECS)} used</p>`:""}<div class="grid">${tiles.map((n,i)=>`<button class="tile" data-i="${i}"><img src="${CH_IMG[n]}" alt=""><span>${esc(n)}</span></button>`).join("")}</div>
   <div id="cells"></div><p class="center" id="mid"><span class="chip" id="cnt">0 of 3 picked</span></p><p class="center"><button class="btn" id="chk" disabled>Check the answers</button></p><p class="center"><button class="btn alt sm" id="bk">Back to the desk</button></p></div>`);
   $("#bk").onclick=home;
   document.querySelectorAll(".tile").forEach(t=>t.onclick=()=>{const i=+t.dataset.i,k=sel.indexOf(i);if(k>=0)sel.splice(k,1);else if(sel.length<3)sel.push(i);
@@ -631,10 +631,10 @@ function pick(s){
     try{
       const prev=await api("/api/player/"+s.playerNo),hist=prev.map(r=>r.case),hasCrusher=prev.some(r=>r.stamp===3),given=load().records.reduce((a,x)=>{a[x.stamp]=(a[x.stamp]||0)+1;return a},{}),st=chooseStamp(s.case,correct,secs,hist,given,hasCrusher);
       const r=await post("/api/finish",{id:s.id,correct,stamp:st.k,picked:sel.map(i=>tiles[i]),cells:needGrid?cells:undefined});
-      (CHR[s.chal]=CHR[s.chal]||[]).push({case:s.case,correct,secs:r.record.secs});
+      (CHR[s.chal]=CHR[s.chal]||[]).push({case:s.case,correct,secs:r.record.secs,r,st,hist});
       let nx=null;if(s.chal){await pollState();nx=S.active.find(x=>x.chal===s.chal)}
-      $("#chk").outerHTML=`<button class="btn go" id="end" style="font-size:26px">${nx?"Next case":"See the ending!"}</button>`;
-      $("#end").onclick=()=>s.chal?(nx?pick(nx):chalResult(s.chal,()=>ending(r,st,hist))):ending(r,st,hist);
+      $("#chk").outerHTML=`<button class="btn go" id="end" style="font-size:26px">${nx?"Next case":s.chal?"See the result!":"See the ending!"}</button>`;
+      $("#end").onclick=()=>s.chal?(nx?pick(nx):chalResult(s.chal)):ending(r,st,hist);
     }catch(e){$("#mid").innerHTML=`<div class="err">${esc(e.message)}</div>`;$("#chk").outerHTML='<button class="btn" id="bk2">Back to the desk</button>';$("#bk2").onclick=home}
   };
 }
@@ -642,9 +642,9 @@ function chalResult(id,next){
   view="chalres";const L=CHR[id]||[],secs=Math.max(...L.map(x=>x.secs)),all=L.length==2&&L.every(x=>x.correct==3),won=all&&secs<=CHAL_SECS;
   show(`${hdr()}<div class="card center"><h2 class="title">${won?"CHALLENGE COMPLETE!":all?"So close! Time ran out":"Challenge not completed"}</h2>
   <p class="msg">${won?"Both cases solved in "+longTime(secs)+" - inside the 5 minutes!":all?"Both cases solved, but it took "+longTime(secs)+" (limit 5 minutes).":"Not every character was found in the right place this time."}</p>
-  <table style="max-width:520px;margin:auto">${L.map(x=>`<tr><td>${esc(CASES[x.case-1].title)}</td><td>${x.correct} of 3 found</td></tr>`).join("")}<tr><td><b>Time</b></td><td><b>${clock(secs)}</b> of ${clock(CHAL_SECS)}</td></tr></table>
-  <p><button class="btn go" id="cn">See the ending!</button></p></div>`);
-  $("#cn").onclick=next;
+  <div class="row" style="justify-content:center;gap:28px;margin:10px 0">${L.map((x,i)=>`<div class="center" style="max-width:230px"><div style="width:120px;height:120px;margin:0 auto">${stampSVG(x.st.k)}</div><b>${esc(STAMPS[x.st.k].name)}</b><div class="small">${esc(CASES[x.case-1].title)}: ${x.correct} of 3 found</div><button class="btn sm" data-e="${i}">See the ending</button></div>`).join("")}</div>
+  <p class="msg">Time on the clock: <b>${clock(secs)}</b> of ${clock(CHAL_SECS)}</p><p><button class="btn alt" id="cn">Done</button></p></div>`);
+  document.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>{const x=L[+b.dataset.e];ending(x.r,x.st,x.hist)});$("#cn").onclick=home;
 }
 async function ending(r,st,hist){
   view="end";const rec=r.record,d={n:rec.name,p:rec.playerNo,c:rec.case,v:rec.variant,t:rec.secs,x:rec.correct,k:st.k,r:st.r,m:st.m,q:r.place,o:r.of,f:CASES[rec.case-1].chars.reduce((m,n,i)=>m|((rec.picked||[]).includes(n)?1<<i:0),0)};
@@ -660,6 +660,38 @@ async function ending(r,st,hist){
   <p class="center"><button class="btn" id="nx">Next detective</button> <button class="btn alt" id="lb">Leaderboard</button> <button class="btn alt" id="pdf">Save PDF here</button>${canPick(rec.playerNo)?` <button class="btn alt" id="pk">Staff: choose stamp</button>`:""}</p>`);
   if($("#pk"))$("#pk").onclick=()=>pickStamp(r,st,hist);
   $("#nx").onclick=home;$("#lb").onclick=()=>boards(d.c);$("#pdf").onclick=()=>downloadPDF(d);
+}
+/* ---------- merge the two desks' players: load the merged players file on each desk (it holds names, so it is never published) ---------- */
+function mergePlayers(m){
+  const db=load(),nm=n=>(m.players||{})[n];let moved=0,addedP=0,addedR=0;
+  const mp={};
+  /* 1. this desk's own players whose numbers now mean someone else */
+  const isIpad=Object.entries(m.ipadMap||{}).some(([k,x])=>db.players[k]&&db.players[k].name===x.name);
+  for(const [no,p] of Object.entries(db.players)){
+    const x=(m.ipadMap||{})[no];
+    if(isIpad&&x&&x.name===p.name){mp[no]=x.to;continue}
+    if(nm(no)&&nm(no)!==p.name){db.pseq=Math.max(db.pseq,isIpad?m.nextIpad:m.nextLaptop);mp[no]="SAF"+String(db.pseq++).padStart(4,"0")}
+  }
+  const np={};for(const [no,p] of Object.entries(db.players)){const t=mp[no]||no;if(!np[t])np[t]=p;if(mp[no])moved++}
+  db.players=np;
+  for(const r of db.records)if(mp[r.playerNo])r.playerNo=mp[r.playerNo];
+  for(const a of db.active)if(mp[a.playerNo])a.playerNo=mp[a.playerNo];
+  /* 2. add everybody from the merged file that this desk does not have yet */
+  for(const [no,name] of Object.entries(m.players||{}))if(!db.players[no]){db.players[no]={name,created:Date.now()};addedP++}
+  const have=db.records.map(r=>[r.playerNo,r.case,r.secs,r.ts]);
+  for(const r of m.records||[]){const ts=new Date(r.ts).getTime();
+    if(have.some(h=>h[0]===r.p&&h[1]===r.c&&h[2]===r.s&&Math.abs(h[3]-ts)<4000))continue;
+    db.records.push({id:db.seq++,playerNo:r.p,name:r.n,case:r.c,secs:r.s,correct:r.k,picked:[],startedAt:r.sa?new Date(r.sa).getTime():ts-r.s*1000,team:r.t||1,group:0,school:"",chal:r.ch||0,stamp:r.st,ts,variant:db.records.length%3});addedR++}
+  /* 3. new players on this desk continue after the merged numbers (the iPad from SAF 0500, the laptop from the next free number) */
+  db.pseq=Math.max(db.pseq,isIpad?m.nextIpad:m.nextLaptop);
+  save(db);
+  return{isIpad,moved,addedP,addedR,next:"SAF "+String(db.pseq).padStart(4,"0")};
+}
+function pickMergeFile(){
+  const i=document.createElement("input");i.type="file";i.accept=".json,application/json";
+  i.onchange=()=>{const f=i.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const m=JSON.parse(rd.result);if(!m.players||!m.records)throw 0;
+    const x=mergePlayers(m);alert("Done. This looks like the "+(x.isIpad?"iPad":"laptop")+".\n"+(x.moved?x.moved+" of this desk's players got new numbers.\n":"")+x.addedP+" players and "+x.addedR+" games were added from the other desk.\nNew players here will start at "+x.next+".");stats()}catch(e){alert("That is not a merged players file.")}};rd.readAsText(f)};
+  i.click();
 }
 /* ---------- staff can choose the stamp for a few loyal detectives (player numbers only, no names) ---------- */
 const PICKERS=["SAF0004","SAF0007","SAF0009","SAF0135","SAF0162","SAF0163"];
@@ -727,8 +759,8 @@ async function stats(){
   const none='<p class="small">Charts will appear as soon as the first detective finishes a case.</p>';
   const tile=(v,label,sub)=>`<div><b>${v}</b><span>${label}</span>${sub?`<div class="small" style="border:0;padding:4px 0 0">${sub}</div>`:""}</div>`;
   const three=(a,b,c)=>[{name:"Walk-ins",color:"#3f8d88",vals:a},{name:"Schools",color:"#e0a93b",vals:b},{name:"Both",color:"#d98a8a",vals:c}];
-  show(`${hdr()}<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Event stats: both desks</h2><div class="row"><button class="btn sm" id="rep">Daily report</button><button class="btn sm" id="rf">Refresh</button><button class="btn sm" id="csv">Download all data</button><button class="btn alt sm" id="cpy">Copy for Sheets</button><button class="btn alt sm" id="bk">Back</button></div></div>
-  <p class="small">Both desks for 13 and 14 December, plus anything played on this tablet since. <b>Download all data</b> gives only the games saved on this tablet.</p>
+  show(`${hdr()}<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Event stats: both desks</h2><div class="row"><button class="btn sm" id="rep">Daily report</button><button class="btn sm" id="rf">Refresh</button><button class="btn sm" id="csv">Download all data</button><button class="btn alt sm" id="mgp">Load merged players</button><button class="btn alt sm" id="cpy">Copy for Sheets</button><button class="btn alt sm" id="bk">Back</button></div></div>
+  <p class="small">Both desks for 13 to 17 December, plus anything played on this tablet since. <b>Download all data</b> gives only the games saved on this tablet.</p>
   <div class="stat big" style="margin-top:12px">${tile(U.plays,"TOTAL TIMES PLAYED",`${U.walkPlays} walk-in games + ${U.kids} school children`)}${tile(U.players,"TOTAL PLAYERS (UNIQUE)")}${tile(U.schools.length,"SCHOOL GROUPS",esc(U.schools.map(s=>s.name+" ("+s.n+")").join(", ")))}${tile(hrs(U.walkSecs),"TIME PLAYED: WALK-INS")}${tile(hrs(U.schoolSecs),"TIME PLAYED: SCHOOLS","24 minutes for each school so far")}${tile(hrs(U.secs),"TIME PLAYED: BOTH")}</div>
   ${U.first?`<p class="small">Walk-ins include ${DAY1.plays} players and ${DAY1.secs/60} minutes added for ${esc(dlab(U.first))}, the first day.</p>`:""}</div>
   <div class="card"><h2>Day by day</h2>${D.length?`<div class="cgrid"><div><h3>Times played per day</h3>${chart(dl,three(D.map(d=>d.walk),D.map(d=>d.school),D.map(d=>d.walk+d.school)))}</div>
@@ -739,8 +771,8 @@ async function stats(){
   <div class="card" id="vis"><h2>School visits</h2>${U.entries.length?`<table><tr><th>DATE</th><th>SCHOOL</th><th>CHILDREN</th><th></th></tr>${U.entries.map((e,i)=>`<tr${e.skip?' style="opacity:.55"':""}><td>${esc(dlab(dayOf(e.ts)))}</td><td>${esc(e.school||"(no name)")}${e.skip?' <span class="small">not counted</span>':""}</td><td>${e.n}</td><td class="r">${e.fixed?"":`<button class="btn alt sm" data-rn="${i}">Rename</button> <button class="btn alt sm" data-sk="${i}">${e.skip?"Count it":"Don't count"}</button>`}</td></tr>`).join("")}</table>`:'<p class="small">No school visits yet.</p>'}
   <p class="small">Add a visit that was not run on this desk:</p><div class="addv"><input class="name" id="vs" maxlength="60" placeholder="School name"><input class="name" id="vn" inputmode="numeric" maxlength="3" placeholder="Children"><input class="name" id="vd" type="date" value="${dayOf(Date.now())}"><button class="btn sm" id="va">Add</button></div></div>
   <div class="card"><h2>Latest plays</h2>${j.recent.length?`<table><tr><th>WHEN</th><th>PLAYER</th><th>CASE</th><th>FOUND</th><th>TIME</th><th></th></tr>${j.recent.map(r=>`<tr><td>${esc(dlab(dayOf(r.ts)))} ${new Date(r.ts).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</td><td>${esc(r.name)} <span class="small">${esc(fmtNo(r.playerNo))}</span></td><td>${roman(r.case)}</td><td>${r.correct}/3</td><td>${clock(r.secs)}</td><td><button class="btn alt sm" data-d="${r.id}">Remove</button></td></tr>`).join("")}</table>`:'<p class="small">No plays yet.</p>'}</div>
-  <div class="card" style="border-color:#e5a29c"><h2>Reset</h2><p class="small">Clears every play, player, school visit and leaderboard saved on this tablet (the 13-14 December totals above stay), and starts player numbers again at SAF 0001. Use it after testing, before the real event. One backup copy stays on this tablet so it can be brought back.</p><button class="btn alt sm" id="rst" style="border-color:#c0645a;color:#a8433a">Reset all data...</button> ${j.hasBackup&&!j.local?'<button class="btn alt sm" id="rsb">Bring back the last reset</button>':""}</div>`);
-  $("#bk").onclick=()=>{clearInterval(STIM);home()};$("#rf").onclick=()=>stats();$("#rep").onclick=()=>{clearInterval(STIM);location.href="report.html"};
+  <div class="card" style="border-color:#e5a29c"><h2>Reset</h2><p class="small">Clears every play, player, school visit and leaderboard saved on this tablet (the 13-17 December totals above stay), and starts player numbers again at SAF 0001. Use it after testing, before the real event. One backup copy stays on this tablet so it can be brought back.</p><button class="btn alt sm" id="rst" style="border-color:#c0645a;color:#a8433a">Reset all data...</button> ${j.hasBackup&&!j.local?'<button class="btn alt sm" id="rsb">Bring back the last reset</button>':""}</div>`);
+  $("#bk").onclick=()=>{clearInterval(STIM);home()};$("#rf").onclick=()=>stats();$("#rep").onclick=()=>{clearInterval(STIM);location.href="report.html"};$("#mgp").onclick=pickMergeFile;
   clearInterval(STIM);STIM=setInterval(()=>{const ae=document.activeElement,typing=["vs","vn","vd"].some(i=>{const e=$("#"+i);return e&&(e===ae||(i!=="vd"&&e.value))});if(view==="staff"&&!ae.closest("#rst")&&!typing)stats().catch(()=>{});else if(view!=="staff")clearInterval(STIM)},8000);
   window.scrollTo(0,sy);
   $("#csv").onclick=()=>giveFile("where-in-goa-data-"+dayOf(Date.now())+".csv",csvText(),"text/csv");
