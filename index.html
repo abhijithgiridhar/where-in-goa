@@ -120,6 +120,14 @@ tr.me td{background:#e6f4f2;font-weight:700}td.r{text-align:right}.medal{font-we
 @keyframes blink{0%,100%{opacity:1}50%{opacity:.55}}
 @media(orientation:portrait){.idle .cta{top:63%}}
 @media(max-width:700px){.endgrid{grid-template-columns:1fr}h1{font-size:28px}.story{font-size:18px}}
+.modes{display:flex;gap:28px;justify-content:center;flex-wrap:wrap;margin:22px 0}
+.mode{font:inherit;width:380px;min-height:250px;border:none;border-radius:26px;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;box-shadow:0 8px 0 rgba(0,0,0,.18)}
+.mode b{font-size:42px}.mode span{font-size:20px;opacity:.95}.mode i{font-style:normal;font-size:30px;font-weight:700;background:rgba(255,255,255,.25);border-radius:999px;padding:4px 20px}
+.mode.norm{background:var(--teal2)}.mode.chl{background:var(--pink)}
+.bigtime{font-size:110px;font-weight:800;line-height:1;margin:6px 0;color:var(--ink)}
+.wheelbox{position:relative;width:400px;max-width:90vw;margin:10px auto}.wheelbox svg{width:100%;height:auto;display:block}
+.wheelbox .ptr{position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;border-top:36px solid #3a2a20;z-index:2}
+#wheel{transform-origin:50% 50%}.dare{font-size:40px;font-weight:800;color:var(--pink);margin:10px 0}
 </style>
 </head>
 <body>
@@ -296,7 +304,12 @@ function show(h){app.innerHTML=h;window.scrollTo(0,0)}
 const HARD=/[?&]mode=hard/.test(location.search);   /* hidden facilitator switch, not shown in the UI */
 /* 3x3 wall grid: GRID[caseNo][characterName]=cell 1..9 (left to right, top to bottom). Filled in from the festival team's sheet. Cases with no entry skip the grid. */
 const GRID={/*GRID_DATA*/};
-const CHAL_SECS=300,CHR={};
+const CHAL_SECS=300,CHR={},DARED={};
+const DARES0=["5 sit-ups","5 push-ups","Dance for 10 seconds","10 star jumps","Strike your best hero pose and hold it for 5 seconds","Hop on one foot 5 times","Walk like a crab for 5 steps","Sing one line of your favourite song","High-five everybody on your team","Say Where in Goa in a funny voice"];
+const SETDEF={chalSecs:CHAL_SECS,dares:false,dareList:DARES0};
+const getSet=db=>Object.assign({},SETDEF,db&&db.settings||{});
+const chalLimit=()=>getSet(load()).chalSecs;
+let MODE="normal";
 const VIEW=(location.search.match(/[?&]view=(\w+)/)||[])[1]||"desk";
 /* ---------- api ---------- */
 let STIM=0,OFF=0,S={active:[],counts:{},publicUrl:""},BOARD=null,STAFFPW="";
@@ -314,8 +327,13 @@ const pub=r=>({id:r.id,playerNo:r.playerNo,name:r.name,case:r.case,secs:r.secs,c
 const sum=(l,f)=>l.reduce((s,r)=>s+f(r),0);
 function byPlayer(R){const m={};for(const r of R){const p=m[r.playerNo]||(m[r.playerNo]={playerNo:r.playerNo,name:r.name,cases:new Set(),plays:0,secs:0});p.cases.add(r.case);p.plays++;p.secs+=r.secs;p.name=r.name}
   return Object.values(m).map(p=>Object.assign(p,{cases:p.cases.size})).sort((a,b)=>b.cases-a.cases||a.secs-b.secs)}
-function boardData(db){const cases={};for(let n=1;n<=20;n++)cases[n]=db.records.filter(r=>r.case===n).sort(rank).slice(0,10).map(pub);
-  return{cases,top:byPlayer(db.records).slice(0,10),fastest:db.records.filter(r=>r.correct===3).sort((a,b)=>a.secs-b.secs).slice(0,10).map(pub),recent:db.records.slice(-8).reverse().map(pub)}}
+function chalBundles(R){const m={};for(const r of R)if(r.chal)(m[r.chal]||(m[r.chal]=[])).push(r);
+  return Object.values(m).map(L=>{const lim=L[0].limit||CHAL_SECS,secs=Math.max(...L.map(x=>x.secs)),found=L.reduce((s,x)=>s+x.correct,0),all=L.length===2&&found===6,dr=L.find(x=>x.dare);
+    return{id:L[0].chal,name:L[0].name,playerNo:L[0].playerNo,team:L[0].team||1,cases:L.map(x=>x.case).sort((a,b)=>a-b),secs,found,limit:lim,all,won:all&&secs<=lim,ts:Math.max(...L.map(x=>x.ts)),dare:dr?dr.dare:""}}).sort((a,b)=>a.ts-b.ts)}
+function chalStats(db){const B=chalBundles(db.records),W=B.filter(b=>b.won),sec=a=>a.length?Math.round(a.reduce((s,x)=>s+x,0)/a.length):0,lims={};B.forEach(b=>{const k=b.limit;(lims[k]||(lims[k]={limit:k,tried:0,won:0}));lims[k].tried++;if(b.won)lims[k].won++});
+  return{tried:B.length,won:W.length,avgSecs:sec(W.map(b=>b.secs)),fastest:W.length?Math.min(...W.map(b=>b.secs)):0,avgFound:B.length?+(B.reduce((s,b)=>s+b.found,0)/B.length).toFixed(1):0,dares:B.filter(b=>b.dare).length,children:B.reduce((s,b)=>s+b.team,0),limits:Object.values(lims).sort((a,b)=>b.limit-a.limit),recent:B.slice(-12).reverse()}}
+function boardData(db0){const db=Object.assign({},db0,{records:db0.records.filter(r=>!r.chal)}),cases={};for(let n=1;n<=20;n++)cases[n]=db.records.filter(r=>r.case===n).sort(rank).slice(0,10).map(pub);
+  return{chal:chalBundles(db0.records).filter(b=>b.won).sort((a,b)=>a.secs-b.secs).slice(0,15),chalTried:chalBundles(db0.records).length,cases,top:byPlayer(db.records).slice(0,10),fastest:db.records.filter(r=>r.correct===3).sort((a,b)=>a.secs-b.secs).slice(0,10).map(pub),recent:db.records.slice(-8).reverse().map(pub)}}
 /* children, not games: a walk-in who plays 3 cases in a day counts once (with their team); school groups count by headcount */
 function kidsOn(db,day){const m={},old=new Set();for(const r of db.records){if(day&&dayOf(r.ts)!==day)continue;const k=dayOf(r.ts)+r.playerNo;if(r.group)old.add(k);else m[k]=Math.max(m[k]||0,r.team||1)}
   const walk=Object.values(m).reduce((s,x)=>s+x,0),school=old.size+db.visits.reduce((s,v)=>s+(!day||dayOf(v.ts)===day?v.n:0),0);return{walk,school,all:walk+school}}
@@ -369,8 +387,8 @@ function statsData(db){
 }
 const cell=v=>{v=String(v==null?"":v).replace(/^([=+\-@])/,"'$1");return/[",\t\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
 function dataRows(){const db=load(),hm=ts=>ts?new Date(ts).toLocaleTimeString("en-GB"):"";
-  return[["Player number","Name","Number of players","School group","School","Date","Started","Finished","Case no","Case","Seconds","Time","Characters found (of 3)","Characters found","Characters picked","Characters on the case","Stamp","Play id"]].concat(db.records.map(r=>{const c=CASES[r.case-1],p=r.picked||[];
-    return[fmtNo(r.playerNo),r.name,r.team||"",r.group?(r.skip?"Not counted":"Yes"):"",r.school||"",dayOf(r.ts),hm(r.startedAt),hm(r.ts),r.case,c.title,r.secs,clock(r.secs),r.correct,p.filter(x=>c.chars.includes(x)).join("; "),p.join("; "),c.chars.join("; "),STAMPS[r.stamp].name,r.id]}),db.visits.map(v=>["SCHOOL",v.finishers.map((f,i)=>["1st","2nd","3rd"][i]+" "+f.name).join("; "),v.n,v.skip?"Not counted":"Yes",v.school,dayOf(v.ts),hm(v.ts),"","","","","","","","","","",v.id]),(u=>u.first?[["ADDED","Walk-ins not logged on the first day",DAY1.plays,"","",u.first,"","","","",DAY1.secs,clock(DAY1.secs),"","","","","",""]]:[])(summary(db)))}
+  return[["Player number","Name","Number of players","School group","School","Date","Started","Finished","Case no","Case","Seconds","Time","Characters found (of 3)","Characters found","Characters picked","Characters on the case","Stamp","Play id","Mode","Challenge id","Time limit (s)","Dare"]].concat(db.records.map(r=>{const c=CASES[r.case-1],p=r.picked||[];
+    return[fmtNo(r.playerNo),r.name,r.team||"",r.group?(r.skip?"Not counted":"Yes"):"",r.school||"",dayOf(r.ts),hm(r.startedAt),hm(r.ts),r.case,c.title,r.secs,clock(r.secs),r.correct,p.filter(x=>c.chars.includes(x)).join("; "),p.join("; "),c.chars.join("; "),STAMPS[r.stamp].name,r.id,r.chal?"Challenge":"Normal",r.chal||"",r.chal?(r.limit||CHAL_SECS):"",r.dare||""]}),db.visits.map(v=>["SCHOOL",v.finishers.map((f,i)=>["1st","2nd","3rd"][i]+" "+f.name).join("; "),v.n,v.skip?"Not counted":"Yes",v.school,dayOf(v.ts),hm(v.ts),"","","","","","","","","","",v.id]),(u=>u.first?[["ADDED","Walk-ins not logged on the first day",DAY1.plays,"","",u.first,"","","","",DAY1.secs,clock(DAY1.secs),"","","","","",""]]:[])(summary(db)))}
 const csvText=()=>"﻿"+dataRows().map(r=>r.map(cell).join(",")).join("\r\n");
 const tsvText=()=>dataRows().map(r=>r.map(v=>cell(String(v).replace(/[\t\n]/g," "))).join("\t")).join("\n");
 /* tablets get the share sheet (Files, Mail, AirDrop); computers get a normal download */
@@ -382,7 +400,7 @@ async function giveFile(name,text,type){
 async function isStaff(pw){const h=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(pw||""));return[...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,"0")).join("")===PWHASH}
 async function api(path,o){
   const u=new URL(path,"http://local"),p=u.pathname,b=o&&o.body?JSON.parse(o.body):{},staff=()=>isStaff(o&&o.headers&&o.headers["x-staff"]);
-  if(p.startsWith("/api/school")||p.startsWith("/api/stats")||p==="/api/delete"||p==="/api/reset"||p==="/api/restore"){if(!await staff())fail("Wrong password",401)}
+  if(p.startsWith("/api/school")||p.startsWith("/api/stats")||p==="/api/delete"||p==="/api/settings/set"||p==="/api/reset"||p==="/api/restore"){if(!await staff())fail("Wrong password",401)}
   const db=load();
   if(p==="/api/visit/add"){const n=Math.floor(+b.n),school=clean(b.school,60);if(!(n>=1&&n<=200))fail("Type how many children are playing (1 to 200).");
     const ts=/^\d{4}-\d\d-\d\d$/.test(b.day||"")&&b.day!==dayOf(Date.now())?new Date(b.day+"T12:00:00").getTime():Date.now();
@@ -403,19 +421,22 @@ async function api(path,o){
     const chal=+b.chal||0;
     if(no&&db.active.some(a=>a.playerNo===no&&!(chal&&a.chal===chal)))fail("This player number is already out exploring.",409);
     if(!no){no="SAF"+String(db.pseq++).padStart(4,"0");db.players[no]={name,created:Date.now()};isNew=true}
-    const s={id:db.seq++,playerNo:no,name,team,case:c,startedAt:(chal&&+b.at>Date.now()-60000&&+b.at<=Date.now())?+b.at:Date.now(),stoppedAt:null};if(chal)s.chal=chal;db.active.push(s);save(db);return Object.assign({fresh:isNew},s)}
+    const s={id:db.seq++,playerNo:no,name,team,case:c,startedAt:(chal&&+b.at>Date.now()-60000&&+b.at<=Date.now())?+b.at:Date.now(),stoppedAt:null};if(chal){s.chal=chal;s.limit=getSet(db).chalSecs}db.active.push(s);save(db);return Object.assign({fresh:isNew},s)}
   if(p==="/api/stop"){const s=db.active.find(a=>a.id===+b.id);if(!s)fail("That game was not found.",404);if(!s.stoppedAt){const t=Date.now();db.active.filter(a=>a===s||(s.chal&&a.chal===s.chal)).forEach(a=>{if(!a.stoppedAt)a.stoppedAt=t});save(db)}return s}
+  if(p==="/api/settings")return getSet(db);
+  if(p==="/api/settings/set"){const st=getSet(db);if(b.chalSecs!=null)st.chalSecs=Math.min(CHAL_SECS,Math.max(60,Math.round(+b.chalSecs/30)*30));if(b.dares!=null)st.dares=!!b.dares;if(Array.isArray(b.dareList))st.dareList=b.dareList.map(x=>clean(x,80)).filter(Boolean).slice(0,24);db.settings=st;save(db);return st}
+  if(p==="/api/dare"){const c=+b.chal;db.records.filter(r=>r.chal===c).forEach(r=>r.dare=clean(b.dare,80));save(db);return{ok:true}}
   if(p==="/api/cancel"){db.active=db.active.filter(a=>a.id!==+b.id);save(db);return{ok:true}}
   if(p==="/api/finish"){const s=db.active.find(a=>a.id===+b.id);if(!s)fail("That game was not found.",404);
-    const rec={id:s.id,playerNo:s.playerNo,name:s.name,case:s.case,secs:Math.max(1,Math.round(((s.stoppedAt||Date.now())-s.startedAt)/1000)),correct:Math.min(3,Math.max(0,b.correct|0)),picked:(b.picked||[]).filter(x=>ALL.includes(x)).slice(0,3),startedAt:s.startedAt,team:s.team||1,group:s.group||0,school:s.school||"",chal:s.chal||0,cells:(b.cells&&typeof b.cells==="object")?Object.fromEntries(Object.entries(b.cells).slice(0,3).map(([k,v])=>[String(k).slice(0,40),Math.min(9,Math.max(1,v|0))])):undefined,stamp:Math.min(6,Math.max(0,b.stamp|0)),ts:Date.now()};
+    const rec={id:s.id,playerNo:s.playerNo,name:s.name,case:s.case,secs:Math.max(1,Math.round(((s.stoppedAt||Date.now())-s.startedAt)/1000)),correct:Math.min(3,Math.max(0,b.correct|0)),picked:(b.picked||[]).filter(x=>ALL.includes(x)).slice(0,3),startedAt:s.startedAt,team:s.team||1,group:s.group||0,school:s.school||"",chal:s.chal||0,limit:s.limit||0,cells:(b.cells&&typeof b.cells==="object")?Object.fromEntries(Object.entries(b.cells).slice(0,3).map(([k,v])=>[String(k).slice(0,40),Math.min(9,Math.max(1,v|0))])):undefined,stamp:Math.min(6,Math.max(0,b.stamp|0)),ts:Date.now()};
     rec.variant=db.records.filter(r=>r.case===s.case).length%3;db.records.push(rec);db.active=db.active.filter(a=>a.id!==s.id);save(db);
-    const same=db.records.filter(r=>r.case===s.case).sort(rank);return{record:rec,place:same.findIndex(r=>r.id===rec.id)+1,of:same.length}}
-  if(p==="/api/stats"){const all=reportDb(db);return Object.assign(statsData(all),{recent:db.records.slice(-30).reverse(),local:db.records.length+db.active.length+db.visits.length,sum:summary(all),hasBackup:!!localStorage.getItem(KEY+"-backup")});}
+    const same=db.records.filter(r=>r.case===s.case&&!r.chal).sort(rank);return{record:rec,place:same.findIndex(r=>r.id===rec.id)+1,of:same.length}}
+  if(p==="/api/stats"){const all=reportDb(db);return Object.assign(statsData(all),{settings:getSet(db),chal:chalStats(db),recent:db.records.slice(-30).reverse(),local:db.records.length+db.active.length+db.visits.length,sum:summary(all),hasBackup:!!localStorage.getItem(KEY+"-backup")});}
   if(p==="/api/school/edit"){const set=x=>{if(b.name!=null)x.school=clean(b.name,60);x.skip=!!b.skip};
     if(b.type==="v")db.visits.filter(v=>v.id===+b.id).forEach(set);else db.records.filter(r=>r.group===+b.id).forEach(set);save(db);return{ok:true}}
   if(p==="/api/restamp"){const r=db.records.find(x=>x.id===+b.id);if(!r)fail("That game was not found.",404);r.stamp=Math.min(6,Math.max(0,b.stamp|0));save(db);return r}
   if(p==="/api/delete"){db.records=db.records.filter(r=>r.id!==+b.id);save(db);return{ok:true}}
-  if(p==="/api/reset"){if(b.confirm!=="RESET")fail("Type RESET to confirm.");const had=db.records.length||db.active.length||db.visits.length;if(had)localStorage.setItem(KEY+"-backup",JSON.stringify(db));save(fresh());return{ok:true,backup:!!had}}
+  if(p==="/api/reset"){if(b.confirm!=="RESET")fail("Type RESET to confirm.");const had=db.records.length||db.active.length||db.visits.length;if(had)localStorage.setItem(KEY+"-backup",JSON.stringify(db));const f0=fresh();if(db.settings)f0.settings=db.settings;save(f0);return{ok:true,backup:!!had}}
   if(p==="/api/restore"){const raw=localStorage.getItem(KEY+"-backup");if(!raw)fail("There is no backup to bring back.");
     if(db.records.length||db.active.length||db.visits.length)fail("New games have been played since the reset. Reset them first only if you do not need them.");localStorage.setItem(KEY,raw);return{ok:true}}
   fail("Unknown request",404)
@@ -515,32 +536,51 @@ function buildPDF(d){
 function downloadPDF(d){const url=URL.createObjectURL(buildPDF(d)),a=document.createElement("a");a.href=url;a.download="Where in Goa - "+d.n.replace(/[^\w ]/g,"")+" - detective story.pdf";document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(url)},4000)}
 /* ---------- live timers ---------- */
 setInterval(()=>document.querySelectorAll("[data-since]").forEach(e=>{const st=+e.dataset.since,sp=+e.dataset.stop||0;const el=Math.floor(((sp||now())-st)/1000);e.textContent=e.dataset.limit?clock(Math.max(0,+e.dataset.limit-el))+" left":clock(el)}),500);
-const actCard=(a,btns)=>`<div class="ac"><div class="n">${esc(a.name)} <span class="small">${esc(fmtNo(a.playerNo))}</span></div><div class="c">Case ${roman(a.case)}: ${esc(CASES[a.case-1].title)}</div><div class="t" data-since="${a.startedAt}" data-stop="${a.stoppedAt||0}"${a.chal?` data-limit="${CHAL_SECS}"`:""}>${a.chal?clock(Math.max(0,CHAL_SECS-Math.floor(((a.stoppedAt||now())-a.startedAt)/1000)))+" left":clock(Math.floor(((a.stoppedAt||now())-a.startedAt)/1000))}</div>${a.chal?'<div class="small">CHALLENGE MODE</div>':""}${a.stoppedAt?'<div class="small">Checking answers...</div>':""}${btns||""}</div>`;
+const actCard=(a,btns)=>`<div class="ac"><div class="n">${esc(a.name)} <span class="small">${esc(fmtNo(a.playerNo))}</span></div><div class="c">Case ${roman(a.case)}: ${esc(CASES[a.case-1].title)}</div><div class="t" data-since="${a.startedAt}" data-stop="${a.stoppedAt||0}"${a.chal?` data-limit="${a.limit||CHAL_SECS}"`:""}>${a.chal?clock(Math.max(0,(a.limit||CHAL_SECS)-Math.floor(((a.stoppedAt||now())-a.startedAt)/1000)))+" left":clock(Math.floor(((a.stoppedAt||now())-a.startedAt)/1000))}</div>${a.chal?'<div class="small">CHALLENGE</div>':""}${a.stoppedAt?'<div class="small">Checking answers...</div>':""}${btns||""}</div>`;
 /* ======================= DESK (iPad) ======================= */
 let view="home",F={name:"",pn:"",case:0};
+function modeSelect(){
+  view="mode";
+  show(`${hdr()}<div class="card center" style="max-width:940px;margin:18px auto"><h2 class="title" style="font-size:40px">How do you want to play?</h2>
+  <div class="modes"><button class="mode norm" id="mn"><b>Normal play</b><span>One case at your own pace. Earn a stamp.</span></button><button class="mode chl" id="mc"><b>Challenge</b><span>Two cases. One clock. Can you beat it?</span><i>${clock(chalLimit())}</i></button></div></div><div class="foot"><a id="staff">Staff</a></div>`);
+  $("#mn").onclick=home;$("#mc").onclick=chome;$("#staff").onclick=staffLogin;
+}
+const back=()=>MODE==="chal"?chome():home();
+function chome(){
+  view="chome";MODE="chal";
+  show(`${hdr()}<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Challenge <span class="small">2 cases, ${clock(chalLimit())} on the clock</span></h2><div class="row"><button class="btn go" id="new" style="font-size:24px;padding:16px 30px">+ New challenge</button><button class="btn alt" id="ret">Coming back?</button><button class="btn alt" id="lb">Challenge leaderboard</button></div></div></div>
+  <div class="card"><h2>On the clock right now</h2><div id="act"></div></div><div class="foot"><a id="sw">Switch mode</a> &nbsp;|&nbsp; <a id="staff">Staff</a></div>`);
+  $("#new").onclick=()=>{F={name:"",pn:"",case:0,chal:true};newp()};$("#ret").onclick=()=>returning();$("#lb").onclick=chalBoard;$("#sw").onclick=modeSelect;$("#staff").onclick=staffLogin;paintActive();
+}
 function home(){
-  view="home";
+  view="home";MODE="normal";
   show(`${hdr()}<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Detective Desk</h2><div class="row"><button class="btn go" id="new" style="font-size:24px;padding:16px 30px">+ New detective</button><button class="btn" id="sg">School group</button><button class="btn alt" id="ret">Coming back?</button><button class="btn alt" id="lb">Leaderboards</button></div></div></div>
-  <div class="card"><h2>Out exploring right now</h2><div id="act"></div></div><div class="foot"><a id="chal">Challenge mode</a> &nbsp;|&nbsp; <a id="staff">Staff</a></div>`);
-  $("#chal").onclick=()=>{F={name:"",pn:"",case:0,chal:true};newp()};
+  <div class="card"><h2>Out exploring right now</h2><div id="act"></div></div><div class="foot"><a id="sw">Switch mode</a> &nbsp;|&nbsp; <a id="staff">Staff</a></div>`);
+  $("#sw").onclick=modeSelect;
   $("#new").onclick=()=>{F={name:"",pn:"",case:0};newp()};$("#ret").onclick=()=>returning();$("#lb").onclick=boards;$("#staff").onclick=staffLogin;$("#sg").onclick=()=>groupHome();paintActive();
 }
 function paintActive(){
-  const el=$("#act");if(!el||view!=="home")return;
-  const A=S.active,open=(S.visits||[]).filter(v=>!v.endedAt);
+  const el=$("#act");if(!el||(view!=="home"&&view!=="chome"))return;
+  if(view==="chome"){const A=S.active.filter(a=>a.chal&&S.active.findIndex(x=>x.chal===a.chal)===S.active.indexOf(a));
+    el.innerHTML=A.length?`<div class="act">${A.map(a=>{const L=S.active.filter(x=>x.chal===a.chal);return`<div class="ac"><div class="n">${esc(a.name)} <span class="small">${esc(fmtNo(a.playerNo))}</span></div>${L.map(x=>`<div class="c">Case ${roman(x.case)}: ${esc(CASES[x.case-1].title)}</div>`).join("")}<div class="t" data-since="${a.startedAt}" data-stop="${a.stoppedAt||0}" data-limit="${a.limit||CHAL_SECS}">${clock(Math.max(0,(a.limit||CHAL_SECS)-Math.floor(((a.stoppedAt||now())-a.startedAt)/1000)))} left</div>${a.stoppedAt?'<div class="small">Checking answers...</div>':""}<div class="row" style="margin-top:6px"><button class="btn sm" data-back="${a.id}">${a.stoppedAt?"Pick characters":"They are back!"}</button><button class="btn alt sm" data-x="${a.id}">Cancel</button></div></div>`}).join("")}</div>`:'<p class="small">Nobody is on the clock. Press "New challenge" to start someone.</p>';
+    hook(el);return}
+  const A=S.active.filter(a=>!a.chal),open=(S.visits||[]).filter(v=>!v.endedAt);
   const gh=open.map(v=>`<p class="row"><button class="btn" data-g="${v.id}">Open school group${v.school?": "+esc(v.school):""}</button><span class="small">${v.n} children, ${v.finishers.length} back so far</span></p>`).join("");
   el.innerHTML=gh+(A.length?`<div class="act">${A.map(a=>actCard(a,`<div class="row" style="margin-top:6px"><button class="btn sm" data-back="${a.id}">${a.stoppedAt?"Pick characters":"They are back!"}</button><button class="btn alt sm" data-x="${a.id}">Cancel</button></div>`)).join("")}</div>`:gh?"":`<p class="small">Nobody is out right now. Press "New detective" to start someone.</p>`);
+  hook(el);
+}
+function hook(el){
   el.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>groupRun(+b.dataset.g));
   el.querySelectorAll("[data-back]").forEach(b=>b.onclick=async()=>{const a=S.active.find(x=>x.id==b.dataset.back);try{const s0=a.stoppedAt?a:await post("/api/stop",{id:a.id});if(a.chal){await pollState();pick(S.active.filter(x=>x.chal===a.chal)[0])}else pick(s0)}catch(e){alert(e.message)}});
-  el.querySelectorAll("[data-x]").forEach(b=>b.onclick=async()=>{const a=S.active.find(x=>x.id==b.dataset.x);if(confirm("Cancel "+a.name+"'s game? The time will not be saved.")){await post("/api/cancel",{id:a.id});await pollState();paintActive()}});
+  el.querySelectorAll("[data-x]").forEach(b=>b.onclick=async()=>{const a=S.active.find(x=>x.id==b.dataset.x);if(confirm("Cancel "+a.name+"'s game? The time will not be saved.")){for(const x of S.active.filter(y=>a.chal?y.chal===a.chal:y.id===a.id))await post("/api/cancel",{id:x.id});await pollState();paintActive()}});
 }
 function newp(err){
   view="newp";
-  show(`${hdr()}<div class="card"><h2>${F.chal?"Challenge mode: 2 cases in 5 minutes":"New detective"}</h2>${err?`<div class="err">${esc(err)}</div>`:""}
+  show(`${hdr()}<div class="card"><h2>${F.chal?"Challenge: 2 cases in "+longTime(chalLimit()):"New detective"}</h2>${err?`<div class="err">${esc(err)}</div>`:""}
   <p class="small">First name or nickname</p><input class="name" id="nm" maxlength="40" placeholder="e.g. Asha" value="${esc(F.name)}">
   <p class="small">A player number (SAF + 4 digits) is given automatically when the game starts.</p>
-  <p class="row"><button class="btn" id="nx">Choose a case</button><button class="btn alt" id="bk">Back</button></p></div>`);
-  $("#bk").onclick=home;$("#nm").focus();
+  <p class="row"><button class="btn" id="nx">${F.chal?"Choose the cases":"Choose a case"}</button><button class="btn alt" id="bk">Back</button></p></div>`);
+  $("#bk").onclick=back;$("#nm").focus();
   const go=()=>{const n=$("#nm").value.trim();if(!n)return newp("Please type a name.");F.name=n;F.pn="";teamSize()};
   $("#nx").onclick=go;$("#nm").onkeydown=e=>{if(e.key==="Enter")go()};
 }
@@ -550,9 +590,9 @@ async function returning(q){
   <input class="name" id="q" placeholder="Search..." value="${esc(q||"")}" autocomplete="off">
   ${list.length?`<table><tr><th>PLAYER NUMBER</th><th>NAME</th><th>CASES</th><th></th></tr>${list.map(p=>`<tr><td><b>${esc(fmtNo(p.playerNo))}</b></td><td>${esc(p.name)}</td><td>${p.plays}</td><td class="r"><button class="btn sm" data-p="${esc(p.playerNo)}" data-n="${esc(p.name)}">That's me</button></td></tr>`).join("")}</table>`:'<p class="small">Nobody found. Try another spelling, or start a new detective.</p>'}
   <p><button class="btn alt" id="bk">Back</button></p></div>`);
-  $("#bk").onclick=home;const qi=$("#q");qi.focus();qi.setSelectionRange(qi.value.length,qi.value.length);
+  $("#bk").onclick=back;const qi=$("#q");qi.focus();qi.setSelectionRange(qi.value.length,qi.value.length);
   let tm;qi.oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>returning(qi.value),350)};
-  document.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{F={name:b.dataset.n,pn:b.dataset.p,case:0};teamSize()});
+  document.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{F={name:b.dataset.n,pn:b.dataset.p,case:0,chal:MODE==="chal"};teamSize()});
 }
 function teamSize(){
   view="team";
@@ -571,7 +611,7 @@ async function chooseCase(err){
 function chooseChal(err){
   view="chal";F.cs=F.cs||[];
   const busy=new Set(S.active.map(a=>a.case));
-  show(`${hdr()}<div class="card"><h2>${esc(F.name)}: pick 2 cases</h2>${err?`<div class="err">${esc(err)}</div>`:""}<p>Choose the <b>2 case cards</b> you are handing over. Both must be solved in <b>5 minutes</b> on one clock.</p>
+  show(`${hdr()}<div class="card"><h2>${esc(F.name)}: pick 2 cases</h2>${err?`<div class="err">${esc(err)}</div>`:""}<p>Choose the <b>2 case cards</b> you are handing over. Both must be solved in <b>${longTime(chalLimit())}</b> on one clock.</p>
   <div class="cases">${CASES.map((c,i)=>`<button class="case${F.cs.includes(i+1)?" done":""}${busy.has(i+1)?" busy":""}" data-i="${i+1}"><b>CASE ${roman(i+1)}</b><span>${esc(c.title)}</span></button>`).join("")}</div>
   <p class="center"><button class="btn" id="cg" ${F.cs.length==2?"":"disabled"}>Continue (${F.cs.length} of 2)</button> <button class="btn alt" id="bk">Back</button></p></div>`);
   $("#bk").onclick=()=>{F.cs=[];teamSize()};
@@ -580,8 +620,8 @@ function chooseChal(err){
 }
 function readyChal(){
   view="readychal";const [a,b]=F.cs.map(n=>CASES[n-1]);
-  show(`${hdr()}<div class="card"><p class="small">CHALLENGE MODE - 5 MINUTES - 2 CASES</p><h2 class="title">${esc(a.title)}</h2><p class="story">${esc(a.intro)}</p><h2 class="title">${esc(b.title)}</h2><p class="story">${esc(b.intro)}</p></div>
-  <p class="center">Ready, ${esc(F.name)}? Hand over both sets of character cards.<br>One 5 minute clock starts when you press <b>Go</b>.</p>
+  show(`${hdr()}<div class="card"><p class="small">CHALLENGE - ${longTime(chalLimit()).toUpperCase()} - 2 CASES</p><h2 class="title">${esc(a.title)}</h2><p class="story">${esc(a.intro)}</p><h2 class="title">${esc(b.title)}</h2><p class="story">${esc(b.intro)}</p></div>
+  <p class="center">Ready, ${esc(F.name)}? Hand over both sets of character cards.<br>One ${longTime(chalLimit())} clock starts when you press <b>Go</b>.</p>
   <p class="center"><button class="btn go" id="go">GO!</button></p><p class="center"><button class="btn alt" id="bk">Pick different cases</button></p>`);
   $("#bk").onclick=()=>chooseChal();
   $("#go").onclick=async()=>{$("#go").disabled=true;try{const id=Date.now(),s1=await post("/api/start",{name:F.name,playerNo:F.pn,case:F.cs[0],team:F.team||1,chal:id});F.pn=s1.playerNo;
@@ -599,7 +639,7 @@ function ready(n){
 function started(s){
   view="started";
   show(`${hdr()}<div class="card center"><h2>The clock is running!</h2><p class="small">PLAYER NUMBER</p><div class="pno">${esc(fmtNo(s.playerNo))}</div><p class="small">${s.fresh?"Write this number on the case card. They will need it to come back for more cases.":"Welcome back!"}</p><div style="max-width:360px;margin:12px auto;text-align:left">${actCard(s)}</div><p>${esc(s.name)} is off to find the characters for<br><b>${esc(CASES[s.case-1].title)}</b>.</p><p class="small">Their timer is running on the desk.</p><p><button class="btn" id="ok">Done</button></p></div>`);
-  $("#ok").onclick=home;
+  $("#ok").onclick=back;
 }
 function pick(s){
   view="pick";const c=CASES[s.case-1];let sel=[];
@@ -608,9 +648,9 @@ function pick(s){
   const needGrid=(HARD||!!s.chal)&&!!GRID[s.case],cells={};
   const okc=n=>c.chars.includes(n)&&(!needGrid||cells[n]===GRID[s.case][n]);
   show(`${hdr()}<div class="card"><p class="small">CASE ${roman(s.case)} - ${esc(c.title)} - ${esc(s.name)} - Time ${clock(secs)}</p><h2>Who did ${esc(s.name)} find?</h2>
-  <p>Tap the <b>3 characters</b> from the cards.${needGrid?" Then tap the <b>cell of the 3 x 3 wall grid</b> where each one was found.":""}</p>${s.chal?`<p class="small">CHALLENGE MODE - ${clock(secs)} of ${clock(CHAL_SECS)} used</p>`:""}<div class="grid">${tiles.map((n,i)=>`<button class="tile" data-i="${i}"><img src="${CH_IMG[n]}" alt=""><span>${esc(n)}</span></button>`).join("")}</div>
+  <p>Tap the <b>3 characters</b> from the cards.${needGrid?" Then tap the <b>cell of the 3 x 3 wall grid</b> where each one was found.":""}</p>${s.chal?`<p class="small">CHALLENGE - ${clock(secs)} of ${clock(s.limit||CHAL_SECS)} used</p>`:""}<div class="grid">${tiles.map((n,i)=>`<button class="tile" data-i="${i}"><img src="${CH_IMG[n]}" alt=""><span>${esc(n)}</span></button>`).join("")}</div>
   <div id="cells"></div><p class="center" id="mid"><span class="chip" id="cnt">0 of 3 picked</span></p><p class="center"><button class="btn" id="chk" disabled>Check the answers</button></p><p class="center"><button class="btn alt sm" id="bk">Back to the desk</button></p></div>`);
-  $("#bk").onclick=home;
+  $("#bk").onclick=back;
   document.querySelectorAll(".tile").forEach(t=>t.onclick=()=>{const i=+t.dataset.i,k=sel.indexOf(i);if(k>=0)sel.splice(k,1);else if(sel.length<3)sel.push(i);
     document.querySelectorAll(".tile").forEach(x=>{const p=sel.indexOf(+x.dataset.i);x.classList.toggle("sel",p>=0);if(p>=0)x.dataset.n=p+1;else delete x.dataset.n});
     $("#cnt").textContent=sel.length+" of 3 picked";drawCells()});
@@ -638,13 +678,43 @@ function pick(s){
     }catch(e){$("#mid").innerHTML=`<div class="err">${esc(e.message)}</div>`;$("#chk").outerHTML='<button class="btn" id="bk2">Back to the desk</button>';$("#bk2").onclick=home}
   };
 }
-function chalResult(id,next){
-  view="chalres";const L=CHR[id]||[],secs=Math.max(...L.map(x=>x.secs)),all=L.length==2&&L.every(x=>x.correct==3),won=all&&secs<=CHAL_SECS;
+function chalStory(L){
+  const rec=L[0].r.record,nm=rec.name+((rec.team||1)>1?"'s team":""),lim=rec.limit||CHAL_SECS,secs=Math.max(...L.map(x=>x.secs)),all=L.every(x=>x.correct==3),list=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a[a.length-1];
+  const out=[{h:"Two mysteries, one clock",t:`${nm} stepped into the Where in Goa room with ${longTime(lim)} on the clock and not one mystery but two to solve. The clock started ticking, and there was not a second to waste!`}];
+  L.forEach((x,i)=>{const c=CASES[x.case-1],T=TALE[x.case-1];out.push({h:(i?"The second case: ":"The first case: ")+c.title,t:`${T.ask} ${T.clues.join(" ")} ${x.correct==3?"The three detectives were found: "+list(c.chars)+". "+T.after:"Only "+x.correct+" of the 3 were found this time; the missing ones are still hiding."}`})});
+  out.push({h:"Against the clock",t:all&&secs<=lim?`${nm} cracked both cases in ${longTime(secs)}, with ${longTime(lim-secs)} to spare. Quick, calm and clever. The detectives of Goa would be proud!`:all?`${nm} found everyone, though it took ${longTime(secs)}. The clock won this round, but the mysteries are solved, and that is what counts.`:`${nm} took ${longTime(secs)} and did not find everyone this time. Every great detective has a case that got away. Come back and try again!`});
+  out.push({h:"Did you know?",t:L.map(x=>TALE[x.case-1].fact).join(" ")});return out}
+function chalResult(id){
+  view="chalres";const L=CHR[id]||[],lim=(L[0]&&L[0].r.record.limit)||CHAL_SECS,secs=Math.max(...L.map(x=>x.secs)),all=L.length==2&&L.every(x=>x.correct==3),won=all&&secs<=lim,set=getSet(load());
+  const diff=won?clock(lim-secs)+" to spare":secs>lim?"over by "+clock(secs-lim):"";
   show(`${hdr()}<div class="card center"><h2 class="title">${won?"CHALLENGE COMPLETE!":all?"So close! Time ran out":"Challenge not completed"}</h2>
-  <p class="msg">${won?"Both cases solved in "+longTime(secs)+" - inside the 5 minutes!":all?"Both cases solved, but it took "+longTime(secs)+" (limit 5 minutes).":"Not every character was found in the right place this time."}</p>
+  <p class="small">TIME ON THE CLOCK</p><div class="bigtime">${clock(secs)}</div><p class="msg">${diff?diff+" - limit "+clock(lim):"Limit "+clock(lim)}</p>
+  <p class="msg">${won?"Both cases solved inside "+longTime(lim)+"!":all?"Both cases solved, but not inside "+longTime(lim)+".":"Not every character was found in the right place this time."}</p>
   <div class="row" style="justify-content:center;gap:28px;margin:10px 0">${L.map((x,i)=>`<div class="center" style="max-width:230px"><div style="width:120px;height:120px;margin:0 auto">${stampSVG(x.st.k)}</div><b>${esc(STAMPS[x.st.k].name)}</b><div class="small">${esc(CASES[x.case-1].title)}: ${x.correct} of 3 found</div><button class="btn sm" data-e="${i}">See the ending</button></div>`).join("")}</div>
-  <p class="msg">Time on the clock: <b>${clock(secs)}</b> of ${clock(CHAL_SECS)}</p><p><button class="btn alt" id="cn">Done</button></p></div>`);
-  document.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>{const x=L[+b.dataset.e];ending(x.r,x.st,x.hist)});$("#cn").onclick=home;
+  <p class="row" style="justify-content:center"><button class="btn" id="sty">Read our story</button>${set.dares&&!DARED[id]?'<button class="btn go" id="dw" style="font-size:24px;padding:16px 30px">Spin the dare wheel!</button>':""}<button class="btn alt" id="cn">Done</button></p>${DARED[id]?`<p class="small">Dare: <b>${esc(DARED[id])}</b></p>`:""}<div id="sbox" style="text-align:left"></div></div>${won?confettiG():""}`);
+  document.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>{const x=L[+b.dataset.e];ending(x.r,x.st,x.hist)});$("#cn").onclick=chome;
+  $("#sty").onclick=()=>{$("#sbox").innerHTML=`<div class="tale">${chalStory(L).map(p=>`<h3>${esc(p.h)}</h3><p>${esc(p.t)}</p>`).join("")}</div>`;$("#sty").style.display="none"};
+  if($("#dw"))$("#dw").onclick=()=>dareWheel(id);
+}
+const confettiG=()=>{const cols=["#e0a93b","#3f8d88","#d98a8a","#8a4f9e","#2e8b57"];return`<div class="confetti" aria-hidden="true">${Array.from({length:70},(_,i)=>`<i style="left:${(i*37)%100}%;background:${cols[i%5]};animation-delay:${((i%23)*.09).toFixed(2)}s"></i>`).join("")}</div>`};
+function dareWheel(id){
+  view="dare";let list=shuffle(getSet(load()).dareList).slice(0,10);if(list.length<2)list=list.concat(DARES0).slice(0,6);
+  const n=list.length,cols=["#e0a93b","#3f8d88","#d98a8a","#8a4f9e","#2e8b57","#5fa8a3"],pt=(a,r)=>[(200+r*Math.sin(a)).toFixed(1),(200-r*Math.cos(a)).toFixed(1)];
+  const seg=list.map((t,i)=>{const a0=i*2*Math.PI/n,a1=(i+1)*2*Math.PI/n,p0=pt(a0,190),p1=pt(a1,190),mid=(i+.5)*360/n,lab=t.length>16?t.slice(0,15)+"...":t;
+    return`<path d="M200,200 L${p0} A190,190 0 0 1 ${p1} Z" fill="${cols[i%cols.length]}" stroke="#fff" stroke-width="3"/><text transform="rotate(${mid-90} 200 200)" x="368" y="200" dy=".35em" text-anchor="end" font-size="${n>8?15:17}" font-weight="700" fill="#fff">${esc(lab)}</text>`}).join("");
+  show(`${hdr()}<div class="card center"><h2 class="title">Dare wheel!</h2><div class="wheelbox"><div class="ptr"></div><svg viewBox="0 0 400 400"><g id="wheel">${seg}</g><circle cx="200" cy="200" r="22" fill="#fff" stroke="#3a2a20" stroke-width="4"/></svg></div>
+  <div id="res"><p><button class="btn go" id="spin">SPIN!</button></p></div></div>`);
+  $("#spin").onclick=()=>{$("#spin").disabled=true;const i=Math.floor(Math.random()*n),mid=(i+.5)*360/n,off=(Math.random()-.5)*(360/n)*.6,rot=360*6+(360-mid)+off,w=$("#wheel");
+    w.style.transition="transform 4.6s cubic-bezier(.12,.7,.1,1)";w.style.transform=`rotate(${rot}deg)`;
+    setTimeout(async()=>{DARED[id]=list[i];try{await post("/api/dare",{chal:id,dare:list[i]})}catch(e){}
+      $("#res").innerHTML=`<div class="dare">${esc(list[i])}</div><p class="small">Everybody watches!</p><p><button class="btn" id="dn">Dare done!</button></p>`;$("#dn").onclick=()=>chalResult(id)},4800)};
+}
+async function chalBoard(){
+  view="chboard";await pollBoard();const L=BOARD.chal||[];
+  show(`${hdr()}<div class="card"><h2 style="margin-top:0">Challenge leaderboard</h2><p class="small">Fastest pairs of cases solved with every character found, inside the time limit. ${BOARD.chalTried} challenge${BOARD.chalTried==1?"":"s"} tried on this tablet.</p>
+  ${L.length?`<table><tr><th></th><th>DETECTIVE</th><th>CASES</th><th>LIMIT</th><th class="r">TIME</th></tr>${L.map((b,i)=>`<tr><td class="medal">${medal(i)}</td><td>${esc(b.name)}${b.team>1?" +"+(b.team-1):""} <span class="small">${esc(fmtNo(b.playerNo))}</span></td><td>${b.cases.map(roman).join(" + ")}</td><td>${clock(b.limit)}</td><td class="r">${clock(b.secs)}</td></tr>`).join("")}</table>`:'<p class="small">Nobody has beaten the clock yet. Be the first!</p>'}
+  <p><button class="btn alt" id="bk">Back to challenge</button></p></div>`);
+  $("#bk").onclick=chome;
 }
 async function ending(r,st,hist){
   view="end";const rec=r.record,d={n:rec.name,p:rec.playerNo,c:rec.case,v:rec.variant,t:rec.secs,x:rec.correct,k:st.k,r:st.r,m:st.m,q:r.place,o:r.of,f:CASES[rec.case-1].chars.reduce((m,n,i)=>m|((rec.picked||[]).includes(n)?1<<i:0),0)};
@@ -767,13 +837,22 @@ async function stats(){
    <div><h3>Time played per day (minutes)</h3>${chart(dl,three(D.map(d=>mn(d.walkSecs)),D.map(d=>mn(d.schoolSecs)),D.map(d=>mn(d.walkSecs+d.schoolSecs))))}</div></div>
    <table style="margin-top:14px"><tr><th>DAY</th><th>WALK-IN GAMES</th><th>SCHOOL CHILDREN</th><th>TIMES PLAYED</th><th>WALK-IN TIME</th><th>SCHOOL TIME</th><th>TOTAL TIME</th></tr>${D.slice().reverse().map(d=>`<tr><td>${esc(dlab(d.day))}</td><td>${d.walk}</td><td>${d.school}</td><td><b>${d.walk+d.school}</b></td><td>${hrs(d.walkSecs)}</td><td>${hrs(d.schoolSecs)}</td><td>${hrs(d.walkSecs+d.schoolSecs)}</td></tr>`).join("")}</table>`:none}</div>
   <div class="card"><h2>More graphs</h2>${U.plays?`<div class="cgrid">${more(U).map(g=>`<div><h3>${g[0]}</h3><p class="small" style="margin:0 0 4px">${g[1]}</p>${g[2]}</div>`).join("")}</div>`:none}</div>
+  <div class="card"><h2>Challenge mode</h2>${j.chal.tried?`<div class="stat big">${tile(j.chal.tried,"CHALLENGES TRIED",j.chal.children+" children")}${tile(j.chal.won,"BEAT THE CLOCK",Math.round(100*j.chal.won/j.chal.tried)+"% of tries")}${tile(j.chal.won?clock(j.chal.avgSecs):"-","AVERAGE TIME (WINNERS)")}${tile(j.chal.won?clock(j.chal.fastest):"-","FASTEST")}${tile(j.chal.avgFound+" / 6","CHARACTERS FOUND, AVERAGE")}${tile(j.chal.dares,"DARES SPUN")}</div>
+  <table style="margin-top:12px"><tr><th>WHEN</th><th>DETECTIVE</th><th>CASES</th><th>FOUND</th><th>TIME</th><th>RESULT</th><th>DARE</th></tr>${j.chal.recent.map(b=>`<tr><td>${esc(dlab(dayOf(b.ts)))} ${new Date(b.ts).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</td><td>${esc(b.name)} <span class="small">${esc(fmtNo(b.playerNo))}</span></td><td>${b.cases.map(roman).join(" + ")}</td><td>${b.found}/6</td><td>${clock(b.secs)} of ${clock(b.limit)}</td><td>${b.won?"Beat the clock":b.all?"Too slow":"Not all found"}</td><td>${esc(b.dare||"")}</td></tr>`).join("")}</table>`:'<p class="small">No challenges on this tablet yet.</p>'}
+  <p class="small">Challenge games are also counted in the totals above, with the shared clock counted once.</p>
+  <h3>Settings</h3><div class="row"><span>Time on the clock</span><button class="btn sm alt" id="tm">- 30 seconds</button><b id="tv" style="font-size:30px">${clock(j.settings.chalSecs)}</b><button class="btn sm alt" id="tp">+ 30 seconds</button></div>
+  <p class="small">Starts at 5:00 and can go down to 1:00. A challenge keeps the time it started with.</p>
+  <p><label style="font-size:20px"><input type="checkbox" id="dr" ${j.settings.dares?"checked":""} style="width:24px;height:24px;vertical-align:middle"> Dare wheel after a challenge</label></p>
+  <p class="small">Dares, one per line (the wheel shows up to 10 at a time):</p><textarea id="dl" rows="8" style="width:100%;font:inherit;font-size:18px;padding:10px;border:2px solid var(--line);border-radius:12px">${esc(j.settings.dareList.join("\n"))}</textarea><p><button class="btn sm" id="ds">Save dares</button></p></div>
   <div class="card"><h2>Stamps given in walk-in games</h2><div class="book" style="justify-content:space-around;gap:18px">${STAMPS.map((s,i)=>`<div class="center"><div style="width:84px;height:84px;margin:0 auto">${stampSVG(i)}</div><div class="small">${esc(s.name)}<br><b style="font-size:24px;color:var(--ink)">${j.stamps[i]}</b></div></div>`).join("")}</div></div>
   <div class="card" id="vis"><h2>School visits</h2>${U.entries.length?`<table><tr><th>DATE</th><th>SCHOOL</th><th>CHILDREN</th><th></th></tr>${U.entries.map((e,i)=>`<tr${e.skip?' style="opacity:.55"':""}><td>${esc(dlab(dayOf(e.ts)))}</td><td>${esc(e.school||"(no name)")}${e.skip?' <span class="small">not counted</span>':""}</td><td>${e.n}</td><td class="r">${e.fixed?"":`<button class="btn alt sm" data-rn="${i}">Rename</button> <button class="btn alt sm" data-sk="${i}">${e.skip?"Count it":"Don't count"}</button>`}</td></tr>`).join("")}</table>`:'<p class="small">No school visits yet.</p>'}
   <p class="small">Add a visit that was not run on this desk:</p><div class="addv"><input class="name" id="vs" maxlength="60" placeholder="School name"><input class="name" id="vn" inputmode="numeric" maxlength="3" placeholder="Children"><input class="name" id="vd" type="date" value="${dayOf(Date.now())}"><button class="btn sm" id="va">Add</button></div></div>
   <div class="card"><h2>Latest plays</h2>${j.recent.length?`<table><tr><th>WHEN</th><th>PLAYER</th><th>CASE</th><th>FOUND</th><th>TIME</th><th></th></tr>${j.recent.map(r=>`<tr><td>${esc(dlab(dayOf(r.ts)))} ${new Date(r.ts).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</td><td>${esc(r.name)} <span class="small">${esc(fmtNo(r.playerNo))}</span></td><td>${roman(r.case)}</td><td>${r.correct}/3</td><td>${clock(r.secs)}</td><td><button class="btn alt sm" data-d="${r.id}">Remove</button></td></tr>`).join("")}</table>`:'<p class="small">No plays yet.</p>'}</div>
   <div class="card" style="border-color:#e5a29c"><h2>Reset</h2><p class="small">Clears every play, player, school visit and leaderboard saved on this tablet (the 13-17 December totals above stay), and starts player numbers again at SAF 0001. Use it after testing, before the real event. One backup copy stays on this tablet so it can be brought back.</p><button class="btn alt sm" id="rst" style="border-color:#c0645a;color:#a8433a">Reset all data...</button> ${j.hasBackup&&!j.local?'<button class="btn alt sm" id="rsb">Bring back the last reset</button>':""}</div>`);
   $("#bk").onclick=()=>{clearInterval(STIM);home()};$("#rf").onclick=()=>stats();$("#rep").onclick=()=>{clearInterval(STIM);location.href="report.html"};$("#mgp").onclick=pickMergeFile;
-  clearInterval(STIM);STIM=setInterval(()=>{const ae=document.activeElement,typing=["vs","vn","vd"].some(i=>{const e=$("#"+i);return e&&(e===ae||(i!=="vd"&&e.value))});if(view==="staff"&&!ae.closest("#rst")&&!typing)stats().catch(()=>{});else if(view!=="staff")clearInterval(STIM)},8000);
+  const sset=o=>post("/api/settings/set",o,{"x-staff":STAFFPW}).then(()=>stats()).catch(e=>alert(e.message));
+  $("#tm").onclick=()=>sset({chalSecs:j.settings.chalSecs-30});$("#tp").onclick=()=>sset({chalSecs:j.settings.chalSecs+30});$("#dr").onchange=()=>sset({dares:$("#dr").checked});$("#ds").onclick=()=>sset({dareList:$("#dl").value.split("\n")});
+  clearInterval(STIM);STIM=setInterval(()=>{const ae=document.activeElement,typing=(ae&&ae.id==="dl")||["vs","vn","vd"].some(i=>{const e=$("#"+i);return e&&(e===ae||(i!=="vd"&&e.value))});if(view==="staff"&&!ae.closest("#rst")&&!typing)stats().catch(()=>{});else if(view!=="staff")clearInterval(STIM)},8000);
   window.scrollTo(0,sy);
   $("#csv").onclick=()=>giveFile("where-in-goa-data-"+dayOf(Date.now())+".csv",csvText(),"text/csv");
   $("#cpy").onclick=async()=>{try{await navigator.clipboard.writeText(tsvText());$("#cpy").textContent="Copied "+(dataRows().length-1)+" rows"}catch(e){alert("Could not copy. Use Download all data instead.")}};
@@ -856,7 +935,7 @@ function attract(){
 addEventListener("resize",()=>{if($("#attract"))attract()});
 setInterval(()=>{const els=document.querySelectorAll("#attract .ch");if(!els.length)return;els.forEach(e=>e.classList.remove("pop"));els[popI++%els.length].classList.add("pop")},1700);
 setInterval(()=>{if(!DESK||$("#attract")||S.active.length||(S.visits||[]).some(v=>!v.endedAt))return;const q=(Date.now()-idleSince)/1000;
-  if(view==="home"&&q>45)attract();else if((view==="end"||view==="boards"||view==="started")&&q>180){home();attract()}},3000);
+  if((view==="home"||view==="mode"||view==="chome")&&q>45)attract();else if((view==="end"||view==="boards"||view==="started"||view==="chboard"||view==="chalres")&&q>180){modeSelect();attract()}},3000);
 /* keep the screen awake while the desk is open */
 const wake=()=>{if(navigator.wakeLock&&document.visibilityState==="visible")navigator.wakeLock.request("screen").catch(()=>{})};
 /* ======================= PHONE page ======================= */
@@ -876,8 +955,8 @@ if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceW
   if(location.hash.startsWith("#d="))return phone(location.hash.slice(3));
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
   wake();document.addEventListener("visibilitychange",wake);document.addEventListener("pointerdown",wake,{once:true});
-  DESK=true;addKnownVisit();tidySchools();await pollState();home();if(!S.active.length&&!(S.visits||[]).some(v=>!v.endedAt))attract();
-  setInterval(async()=>{await pollState();if(view==="home")paintActive()},2000);
+  DESK=true;addKnownVisit();tidySchools();await pollState();modeSelect();if(!S.active.length&&!(S.visits||[]).some(v=>!v.endedAt))attract();
+  setInterval(async()=>{await pollState();if(view==="home"||view==="chome")paintActive()},2000);
 })();
 </script>
 </body>
